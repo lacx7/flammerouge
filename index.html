@@ -23,7 +23,11 @@ header{display:flex;align-items:center;gap:12px;padding:10px max(3vw,12px);backg
 header .brand{display:flex;align-items:center;gap:10px;font:400 27px "Lilita One",sans-serif}
 header .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.12);font-size:14px;font-weight:700;white-space:nowrap}
-#boardWrap{display:none;position:relative;padding:14px max(2vw,8px) 4px}
+#boardWrap{display:none;position:relative;padding:14px max(2vw,8px) 4px;order:1}
+.app{display:flex;flex-direction:column}main{order:3}footer{order:4}
+#action{order:2;width:100%;max-width:1100px;margin:0 auto;padding:18px max(3vw,12px) 0;scroll-margin-top:8px}#action:empty{display:none}
+@media(max-width:600px){header{padding:6px 10px;gap:4px 8px}header .brand{font-size:21px}header .brand svg{width:22px;height:22px}.pill{font-size:12px;padding:3px 8px}header .meta{gap:5px}header .btn.sm{min-height:30px;padding:2px 10px;font-size:13px}.hidem{display:none}}
+@media(max-width:700px){#action{order:0;padding-top:12px}#action .card{padding:14px}#action .info{font-size:13px}}
 #boardWrap.on{display:block}
 #board{position:relative;width:100%;max-width:1240px;margin:0 auto;border-radius:18px;overflow:hidden;border:9px solid #3b2312;box-shadow:inset 0 0 0 2px #8a5a32,0 10px 0 #2c190c,0 18px 30px rgba(0,0,0,.45);background:#5f9a3f}
 #board svg{display:block;width:100%;height:auto}
@@ -114,11 +118,12 @@ footer{max-width:1100px;margin:0 auto;padding:0 max(3vw,12px) 30px;color:#f3dfbb
   <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="5" y="3" width="2.6" height="25" rx="1.2" fill="#f3dfbb"/><path d="M7.6 4 L27 10.5 L7.6 17 Z" fill="#e3332a"/></svg>Flamme Rouge</div>
   <div class="meta" id="meta"></div>
 </header>
+<div class="app"><section id="action" aria-live="polite"></section>
 <section id="boardWrap"><div id="tick" role="status"><span id="tickT"></span><button class="btn sm" data-act="skip">Passer</button></div><div id="board"></div>
   <div class="legend"><span><i style="background:#4b4f55"></i>Plat</span><span><i style="background:#b8473b"></i>Montée : max 5</span><span><i style="background:#3b78b5"></i>Descente : min 5</span><span><i style="background:#8b6a44"></i>Pavés : 1 file, pas d'aspiration</span><span><i style="background:#d9a21f"></i>Ravitaillement : 3 files, min 4</span></div>
 </section>
 <main id="panel"><p style="color:#fbe9c8">Chargement…</p></main>
-<footer id="foot"></footer>
+<footer id="foot"></footer></div>
 <script>
 {
 /* ENGINE START */
@@ -622,11 +627,14 @@ function rankList(){const T=st.track,R=st.riders,J=jerseys();const done=Object.k
  return`<ol class="rk">${done.concat(ids).map((id,i)=>{const ti=rid2team(id);const left=T.F-R[id].sq;return`<li><span class="n">${i+1}</span>${av(tCol(ti))}<span>${esc(tName(ti))} <span class="mute small">${rName(id)}</span> ${jIco(J[id])}</span><span class="num small mute">${R[id].done?'arrivé · '+fmtT(R[id].min*60+R[id].sec):left>0?left+' cases'+(isTour()&&R[id].min?' · '+R[id].min+' min':''):'arrivé'}</span></li>`}).join('')}</ol>`}
 
 function render(){const P=$('#panel');renderMeta();const err=ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:'';
- if(!mode){P.innerHTML=err+homeHTML();$('#foot').innerHTML='';return}
+ if(!mode){$('#action').innerHTML='';P.innerHTML=err+homeHTML();$('#foot').innerHTML='';return}
  let h='';const ph=st&&st.phase;
  if(!st)h='<div class="card"><p class="mute">Connexion à la partie…</p></div>';
  else if(ph==='lobby')h=lobbyHTML();else if(ph==='draft')h=draftHTML();else if(ph==='place')h=placeHTML();else if(ph==='race')h=raceHTML();else if(ph==='bid')h=A.busy?raceHTML():bidHTML();else if(ph==='end')h=A.busy?raceHTML():endHTML();else if(ph==='stage')h=A.busy?raceHTML():stageHTML();else if(ph==='tourEnd')h=tourEndHTML();
- P.innerHTML=err+h;
+ let act='';if(h&&typeof h==='object'){act=h.act;h=h.rest}
+ $('#action').innerHTML=act;P.innerHTML=err+h;
+ const ak=act&&!A.busy&&/data-act="(cur|card|play|bcur|bcard|bplay|reveal|dsel|dok|prider)"/.test(act)?[ph,st.tour?st.tour.i:0,st.round,st.bid?st.bid.r:0,st.place?st.place.i:0,st.draft?st.draft.i:0,ui.reveal||''].join(':'):null;
+ if(ak&&ak!==ui.lastAk&&innerWidth<=700){requestAnimationFrame(()=>$('#action').scrollIntoView({block:'start',behavior:RM?'auto':'smooth'}))}ui.lastAk=ak;
  $('#foot').innerHTML=mode==='online'&&st&&!isHost()&&ph!=='lobby'?(ui.confirmHost?`L'hôte calcule chaque tour. S'il a quitté, tu peux prendre sa place. <button class="btn sm red" data-act="takehost">Oui, je deviens l'hôte</button> <button class="btn sm" data-act="nohost">Annuler</button>`:`La partie est bloquée ? <button class="btn sm" data-act="askhost">Reprendre le rôle d'hôte</button>`):'';
  drawSpots()}
 function renderMeta(){const m=$('#meta');if(!mode){m.innerHTML='';return}
@@ -681,7 +689,8 @@ function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams(
  ${host?`<button class="btn red" data-act="start" ${nb<2||nb>6||!H.length||(c.tour&&c.stages.length<3)?'disabled':''}>Lancer la course</button>`:'<p class="mute">L\'hôte lance la course quand tout le monde est là.</p>'}
  </div></div>`}
 
-function draftHTML(){const d=st.draft,ti=d.order[d.i],tm=st.teams[ti];const mine=tm.uid===actingUid();const s=seats[tm.uid];const sent=s&&s.draft&&s.draft.g===st.gid&&s.draft.k===d.i;
+function draftHTML(){return{act:draftInner(),rest:''}}
+function draftInner(){const d=st.draft,ti=d.order[d.i],tm=st.teams[ti];const mine=tm.uid===actingUid();const s=seats[tm.uid];const sent=s&&s.draft&&s.draft.g===st.gid&&s.draft.k===d.i;
  const col=(t,right)=>`<div class="specs ${right?'right':''}"><h3>${t==='R'?'Ton rouleur':'Ton sprinteur'}</h3>
   <button class="spec ${!ui.draftSel[t]?'on':''}" data-act="dsel" data-t="${t}" data-k=""><span class="sh"><b>Standard</b></span><span class="tag">Le paquet de base, sans surprise.</span><div class="pop">${specDetail(t,'')}</div></button>
   ${Object.keys(SPEC[t]).map(k=>`<button class="spec ${ui.draftSel[t]===k?'on':''}" data-act="dsel" data-t="${t}" data-k="${k}" ${d.pool[t][k]>0?'':'disabled'}>
@@ -698,11 +707,10 @@ function draftHTML(){const d=st.draft,ti=d.order[d.i],tm=st.teams[ti];const mine
  ${done?`<ul class="players">${done}</ul>`:''}</div>`}
 
 function placeHTML(){const ti=curTeam(),tm=st.teams[ti];const mine=placeTurnMine();const un=teamRiders(ti).filter(id=>st.riders[id].sq<0);
- return`<div class="grid g2"><div class="card grid"><h2>Placement au départ</h2>
+ return{act:`<div class="card grid"><h2>Placement au départ</h2>
  ${mine?`<p>${mode==='local'?'<b>'+esc(tm.name)+'</b>, ':''}choisis un coureur, puis clique sur une place libre (cercle jaune) dans la zone de départ.</p><div class="tabs">${un.map(id=>`<button class="btn ${ui.placeRider===id?'red':''}" data-act="prider" data-id="${id}">${rName(id)}</button>`).join('')}</div>`
  :`<p class="mute">${esc(tm.name)} place un coureur…</p>`}
- <p class="small mute">${st.teams.some(t=>t.k==='p'||t.k==='m')?'Les équipes automatiques sont déjà placées tout devant. ':''}Chaque équipe place un coureur à son tour. Les équipes de l'ordinateur se placent toutes seules.</p></div>
- <div class="card"><h3>Équipes</h3><ul class="players" style="margin-top:8px">${st.teams.map((t,i)=>`<li>${av(tCol(i))}${esc(t.name)}${t.k==='a'?' <span class="small mute">ordinateur</span>':t.k!=='h'?' <span class="small mute">automatique</span>':''}</li>`).join('')}</ul></div></div>`}
+ <p class="small mute">${st.teams.some(t=>t.k==='p'||t.k==='m')?'Les équipes automatiques sont déjà placées tout devant. ':''}Chaque équipe place un coureur à son tour. Les équipes de l'ordinateur se placent toutes seules.</p></div>`,rest:`<div class="card"><h3>Équipes</h3><ul class="players" style="margin-top:8px">${st.teams.map((t,i)=>`<li>${av(tCol(i))}${esc(t.name)}${t.k==='a'?' <span class="small mute">ordinateur</span>':t.k!=='h'?' <span class="small mute">automatique</span>':''}</li>`).join('')}</ul></div>`}}
 
 function raceHTML(){const uid=actingUid();const hum=st.teams.map((t,i)=>t.k==='h'?i:-1).filter(i=>i>=0);
  const pbar=`<div class="pbar">${st.teams.map((t,ti)=>t.k==='h'?`<span class="pchip ${pickOk(ti)&&!A.busy?'ok':''}">${av(tCol(ti))}${esc(t.name)} <small>${A.busy?'':pickOk(ti)?'prêt ✓':'réfléchit…'}</small></span>`:`<span class="pchip ${t.k==='a'&&!A.busy?'ok':''}">${av(tCol(ti))}${esc(t.name)} <small>${t.k==='a'?'ordinateur':'automatique'}</small></span>`).join('')}</div>`;
@@ -716,7 +724,7 @@ function raceHTML(){const uid=actingUid();const hum=st.teams.map((t,i)=>t.k==='h
   else mine=pickPanel(ti)}
  const L=st.last;
  const last=L&&!A.busy&&L.kind==='bk'?`<div class="card"><div class="resolve"><h3 style="flex:1">Enchères de l'échappée</h3><button class="btn sm" data-act="replay">Revoir</button></div><ul class="rk" style="margin-top:8px">${L.bk.ord.map(ti=>{const id=L.bk.rid[ti];return`<li style="grid-template-columns:auto 30px minmax(0,1fr) auto"><span class="num">${mini(L.bk.c1[ti],id)} ${mini(L.bk.c2[ti],id)}</span>${av(tCol(ti))}<span>${esc(tName(ti))} <span class="mute small">${rName(id)}</span></span><span class="small num"><b>${cv(L.bk.c1[ti])+cv(L.bk.c2[ti])}</b>${L.bk.win.includes(id)?' · <b style="color:var(--red)">échappé</b>':''}</span></li>`}).join('')}</ul></div>`:L&&!A.busy?`<div class="card"><div class="resolve"><h3 style="flex:1">Tour ${L.round} : cartes révélées</h3>${L.frames?'<button class="btn sm" data-act="replay">Revoir le tour</button>':''}</div><ul class="rk" style="margin-top:8px">${Object.keys(L.shown).sort((a,b)=>L.fin[b][0]-L.fin[a][0]).map(id=>{const ti=rid2team(id);return`<li><span>${mini(L.shown[id],id)}</span>${av(tCol(ti))}<span>${esc(tName(ti))} <span class="mute small">${rName(id)}</span></span><span class="small num">+${L.fin[id][0]-L.from[id][0]}${L.ex.includes(id)?' · <b>fatigue</b>':''}</span></li>`}).join('')}</ul></div>`:'';
- return`${pbar}<div class="grid"><div class="grid g2">${mine}<div class="card"><h3>Classement</h3>${rankList()}</div></div>${last}</div>`}
+ return{act:mine,rest:`${pbar}<div class="grid g2"><div class="card"><h3>Classement</h3>${rankList()}</div>${last}</div>`}}
 function bidHTML(){const uid=actingUid(),B=st.bid;const hum=st.teams.map((t,i)=>t.k==='h'?i:-1).filter(i=>i>=0);
  const pbar=`<div class="pbar">${st.teams.map((t,ti)=>!isPl(t)?'':`<span class="pchip ${bidOk(ti)?'ok':''}">${av(tCol(ti))}${esc(t.name)} <small>${t.k==='a'?'ordinateur':bidOk(ti)?'a misé ✓':'réfléchit…'}</small></span>`).join('')}</div>`;
  const expl=`<p class="small mute">Chaque équipe choisit un coureur et mise une carte, deux fois de suite. Le plus gros total ${st.teams.filter(isPl).length>=5?'(les deux plus gros, à 5 ou 6 équipes)':''} part en échappée 6 cases devant le peloton. Les échappés perdent leurs cartes misées et prennent 2 cartes Fatigue ; les autres récupèrent leurs cartes. En cas d'égalité, le coureur le plus en arrière l'emporte.</p>`;
@@ -727,7 +735,7 @@ function bidHTML(){const uid=actingUid(),B=st.bid;const hum=st.teams.map((t,i)=>
   else{const k0=ui.bid;if(!k0||k0.g!==st.gid||k0.r!==B.r||k0.uid!==uid||k0.st!==(st.tour?st.tour.i:0))ui.bid={g:st.gid,r:B.r,uid,st:st.tour?st.tour.i:0,rid:B.r===2?B.rid[ti]:null,sel:null};const k=ui.bid;
    if(!k.rid)mine=`<div class="card grid"><div class="row">${av(tCol(ti))}<h3>Enchères pour l'échappée : 1er tour</h3></div>${expl}<p><b>Quel coureur tente l'échappée ?</b></p><div class="tabs">${teamRiders(ti).map(id=>`<button class="btn red" data-act="bcur" data-id="${id}">${rName(id)}</button>`).join('')}</div></div>`;
    else{const r=st.riders[k.rid];mine=`<div class="card grid"><div class="row">${av(tCol(ti))}<h3>Enchères : ${B.r===1?'1er':'2e'} tour · ${rName(k.rid)}</h3></div>${B.r===1?expl:''}<p><b>Choisis ta mise.</b> Les 3 autres cartes vont dans ta défausse.</p><div class="hand">${r.hand.map((c,i)=>cardHTML(c,k.rid,i,k.sel===i,r.sq).replace('data-act="card"','data-act="bcard"')).join('')}</div><div><button class="btn red" data-act="bplay" ${k.sel===null?'disabled':''}>Miser cette carte</button></div></div>`}}}
- return`${pbar}<div class="grid"><div class="grid g2">${mine}${r1||'<div class="card"><h3>Équipes</h3>'+rankList()+'</div>'}</div></div>`}
+ return{act:mine,rest:`${pbar}<div class="grid g2">${r1}<div class="card"><h3>Équipes</h3>${rankList()}</div></div>`}}
 function pickPanel(ti){const uid=st.teams[ti].uid;const p=ui.pick;
  const sk=st.tour?st.tour.i:0;if(!p||p.g!==st.gid||p.r!==st.round||p.uid!==uid||p.sk!==sk)ui.pick={g:st.gid,r:st.round,sk,uid,cur:null,sel:null,c:{}};const k=ui.pick;const ids=teamRiders(ti).filter(live);
  const info=teamRiders(ti).filter(id=>!live(id)).map(id=>`<p class="small" style="margin:2px 0"><b>${rName(id)}</b> : arrivé ✓ (${fmtT(st.riders[id].min*60+st.riders[id].sec)})</p>`).join('')+ids.map(id=>{const r=st.riders[id];const sp=r.sp?' · '+SPEC[r.ty][r.sp].n:'';const tn=terrainNote(id);return`<p class="small" style="margin:2px 0"><b>${rName(id)}</b>${esc(sp)} : ${st.track.F-r.sq} cases de l'arrivée · ${deckInfo(id)}${k.c[id]!==undefined?' · <b style="color:var(--green)">carte choisie ✓</b>':''}${tn?`<br><span class="mute">${tn}</span>`:''}</p>`}).join('');
@@ -738,7 +746,7 @@ function pickPanel(ti){const uid=st.teams[ti].uid;const p=ui.pick;
  return`<div class="card grid">${head}${info}<p><b>${rName(k.cur)} : choisis la carte à jouer.</b> Les 3 autres vont dans ta défausse.</p>
  <div class="hand">${r.hand.map((c,i)=>cardHTML(c,k.cur,i,k.sel===i,r.sq)).join('')}</div>
  <div><button class="btn red" data-act="play" ${k.sel===null?'disabled':''}>Jouer cette carte</button></div>
- <p class="small mute">L'étiquette jaune indique le vrai déplacement à cause du terrain (sans compter les bouchons).</p></div>`}
+ <p class="small mute hidem">L'étiquette jaune indique le vrai déplacement à cause du terrain (sans compter les bouchons).</p></div>`}
 function stageHTML(){const TT=st.tour,res=TT.res[TT.res.length-1],J=jerseys(),gc=gcOrder(),last=TT.i+1>=TT.n;const P=TT.pts;
  const who=id=>`${av(tCol(rid2team(id)))}<span>${esc(tName(rid2team(id)))} <span class="mute small">${rName(id)}</span> ${jIco(J[id])}</span>`;
  const t0=res.times[res.order[0]],g0=P[gc[0]].t,w=res.order[0];
