@@ -399,8 +399,27 @@ function writeSeat(uid,patch){seats[uid]=Object.assign({},seats[uid]||{},patch);
 function hostTick(){if(!st||!isHost()||ticking)return;ticking=true;let ch=false;try{for(let n=0;n<40&&hostStep();n++)ch=true}finally{ticking=false}if(ch)saveState()}
 function onState(){if(isHost())hostTick();updateBoard();render()}
 
+/* serveur de parties hors de Claude (Vercel + Upstash) : imite la petite partie de l'API db utilisée par le jeu */
+function remoteDb(){
+ const api=o=>fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw{code:r.status===400?'invalid_argument':'unavailable',message:j.error||String(r.status)};return j});
+ const polls={};const P=code=>polls[code]||(polls[code]={ver:-1,game:null,seats:{},g:new Set(),s:new Set(),t:null,busy:false,again:false,wgen:0});
+ const fire=p=>{const gs={id:'',exists:!!p.game,data:()=>p.game?clone(p.game):undefined,metadata:{fromCache:false,hasPendingWrites:false}};p.g.forEach(f=>f(gs));
+  const docs=Object.entries(p.seats).filter(([,d])=>d).map(([id,d])=>({id,exists:true,data:()=>clone(d)}));p.s.forEach(f=>f({docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}}))};
+ async function tick(code){const p=P(code);if(p.busy){p.again=true;return}p.busy=true;const gen=p.wgen;
+  try{const r=await api({op:'poll',code,ver:p.ver});if(gen===p.wgen&&!r.same){p.ver=r.ver;p.game=r.game;p.seats=r.seats||{};fire(p)}else if(gen!==p.wgen)p.again=true}catch(e){}
+  finally{p.busy=false;if(p.again){p.again=false;tick(code)}}}
+ const start=code=>{const p=P(code);if(!p.t){p.t=setInterval(()=>{if(!document.hidden)tick(code)},1500);tick(code)}else if(p.ver>=0)fire(p)};
+ const stop=code=>{const p=polls[code];if(p&&!p.g.size&&!p.s.size){clearInterval(p.t);delete polls[code]}};
+ const parse=path=>{const a=path.split('/');return{code:a[1],uid:a[3]||null}};
+ return{doc(path){const{code,uid}=parse(path);return{
+   async get(){const r=await api(uid?{op:'getSeat',code,uid}:{op:'getGame',code});return{exists:!!r.value,data:()=>r.value?clone(r.value):undefined}},
+   async set(v){const p=P(code);p.wgen++;await api({op:uid?'setSeat':'setGame',code,uid,value:v});p.wgen++;tick(code)},
+   async delete(){if(uid){P(code).wgen++;await api({op:'delSeat',code,uid});tick(code)}},
+   onSnapshot(next){const p=P(code);p.g.add(next);start(code);return()=>{p.g.delete(next);stop(code)}}}},
+  collection(path){const{code}=parse(path);return{onSnapshot(next){const p=P(code);p.s.add(next);start(code);return()=>{p.s.delete(next);stop(code)}}}}}}
 async function initCaps(){const use=window.claude&&window.claude.use;
  if(use){try{[db,user]=await Promise.all([use('db'),use('user')])}catch(e){db=null}}
+ else if(/^https?:$/.test(location.protocol)){try{const r=await fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"op":"ping"}'});const j=await r.json().catch(()=>({}));if(j.ok)db=remoteDb();else ui.server=j.error==='no_store'?'nostore':'none'}catch(e){ui.server='none'}}
  let id=null;try{id=user?await user.id():null}catch(e){}
  if(!id){try{id=localStorage.getItem('fr_uid');if(!id){id='g'+Math.random().toString(36).slice(2,10);localStorage.setItem('fr_uid',id)}}catch(e){id='g'+Math.random().toString(36).slice(2,10)}}
  me.uid=String(id).replace(/[^A-Za-z0-9_\-~:@+]/g,'_').slice(0,80);ui.dbTried=true;render()}
@@ -656,7 +675,7 @@ function homeHTML(){const online=!!db;
  <div class="card grid"><h2>Entrer dans la course</h2><label for="name"><b>Ton nom</b></label><input id="name" type="text" maxlength="24" value="${esc(me.name)}" placeholder="Ex. Bernard" autocomplete="nickname">
  ${online?`<button class="btn red" data-act="create">Créer une partie en ligne</button>
  <div class="row" style="flex-wrap:nowrap"><input id="jc" type="text" maxlength="4" placeholder="Code" value="${esc(ui.joinCode)}" style="text-transform:uppercase;letter-spacing:4px;font-weight:800"><button class="btn" data-act="join">Rejoindre</button></div>`
- :`<p class="small mute">${ui.dbTried?"Le jeu en ligne n'est pas disponible ici : ouvre la page sur claude.ai, connecté, avec un accès Éditeur.":'Connexion au serveur de parties…'}</p>`}
+ :`<p class="small mute">${!ui.dbTried?'Connexion au serveur de parties…':ui.server==='nostore'?"Le serveur de parties n'est pas encore branché : ajoute une base Upstash Redis au projet Vercel, puis redéploie le site.":"Le jeu en ligne n'est pas disponible ici."}</p>`}
  <button class="btn" data-act="local">Jouer sur un seul écran</button></div></div>`}
 
 function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams();
