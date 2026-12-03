@@ -26,6 +26,14 @@ header .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:
 #boardWrap{display:none;position:relative;padding:14px max(2vw,8px) 4px;order:1}
 .app{display:flex;flex-direction:column}main{order:3}footer{order:4}
 #action{order:2;width:100%;max-width:1100px;margin:0 auto;padding:18px max(3vw,12px) 0;scroll-margin-top:8px}#action:empty{display:none}
+body.screenlobby main{order:0}body.screenlobby #boardWrap{order:3}body.phone #boardWrap{display:none!important}body.phone.showboard #boardWrap{display:block!important}
+body.screen .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,27vw);align-items:start}
+body.screen #boardWrap{grid-column:1;grid-row:1/span 4;padding:16px 10px 10px 16px}body.screen #board{max-width:none}
+body.screen #action{display:none}body.screen main{grid-column:2;grid-row:1;max-width:none;width:100%;padding:16px 16px 30px 6px}body.screen footer{grid-column:2}
+body.screen main .g2{grid-template-columns:minmax(0,1fr)}body.screen #tick{font-size:20px;top:34px;max-width:min(92%,900px);padding:12px 12px 12px 20px}
+.joinbig{text-align:center;display:grid;gap:6px;justify-items:center}.joinbig .url{font:400 22px "Lilita One",sans-serif;word-break:break-all}.code.big{font-size:clamp(60px,9vw,110px);letter-spacing:12px}
+#qr{background:#fff;padding:10px;border-radius:12px;box-shadow:0 3px 0 #c8ad7a}#qr img,#qr canvas{display:block;width:170px;height:170px}
+@media(max-width:900px){body.screen .app{display:flex}body.screen main{padding:16px}}
 @media(max-width:600px){header{padding:6px 10px;gap:4px 8px}header .brand{font-size:21px}header .brand svg{width:22px;height:22px}.pill{font-size:12px;padding:3px 8px}header .meta{gap:5px}header .btn.sm{min-height:30px;padding:2px 10px;font-size:13px}.hidem{display:none}}
 @media(max-width:700px){#action{order:0;padding-top:12px}#action .card{padding:14px}#action .info{font-size:13px}}
 #boardWrap.on{display:block}
@@ -377,6 +385,9 @@ const me={uid:null,name:''};
 const ui={err:'',dbTried:false,pick:null,reveal:null,placeRider:null,draftSel:{R:'',S:''},confirmHost:false,joinCode:''};
 try{me.name=localStorage.getItem('fr_name')||''}catch(e){}
 const nbTeams=()=>{const c=st.cfg;return seatList().length+(+c.ai||0)+(c.tour?0:(c.peloton?1:0)+(+c.muscle||0))};
+const isScreen=()=>mode==='online'&&!!st&&!!st.screen&&st.host===me.uid&&!seats[me.uid]&&teamOf(me.uid)<0;
+const isPhone=()=>mode==='online'&&!!st&&!!st.screen&&!isScreen();
+const joinUrl=()=>location.origin+location.pathname+'#'+code;
 const isHost=()=>mode==='local'||(st&&st.host===me.uid);
 const trk=()=>st&&(st.track||buildTrack(stageTrackId(),st.cfg.custom,Math.max(2,nbTeams())*2));
 const teamOf=uid=>st&&st.teams?st.teams.findIndex(t=>t.k==='h'&&t.uid===uid):-1;
@@ -424,11 +435,11 @@ async function initCaps(){const use=window.claude&&window.claude.use;
  if(!id){try{id=localStorage.getItem('fr_uid');if(!id){id='g'+Math.random().toString(36).slice(2,10);localStorage.setItem('fr_uid',id)}}catch(e){id='g'+Math.random().toString(36).slice(2,10)}}
  me.uid=String(id).replace(/[^A-Za-z0-9_\-~:@+]/g,'_').slice(0,80);ui.dbTried=true;render()}
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
-async function createOnline(){if(!saveName())return;try{
+async function createOnline(screen){if(!screen&&!saveName())return;try{
  let c,ok=false;for(let i=0;i<6&&!ok;i++){c=genCode();const g=await db.doc('games/'+c).get();ok=!g.exists}
- code=c;mode='online';st=newLobby(me.uid);seats={};
- await db.doc('games/'+code).set(clone(st));const s={name:me.name,t:Date.now()};
- await db.doc('games/'+code+'/seats/'+me.uid).set(s);seats[me.uid]=s;subscribe();updateBoard();render()}catch(e){handleErr(e)}}
+ code=c;mode='online';st=newLobby(me.uid);if(screen)st.screen=true;seats={};
+ await db.doc('games/'+code).set(clone(st));if(!screen){const s={name:me.name,t:Date.now()};
+ await db.doc('games/'+code+'/seats/'+me.uid).set(s);seats[me.uid]=s}subscribe();updateBoard();render()}catch(e){handleErr(e)}}
 async function joinOnline(){if(!saveName())return;const c=(ui.joinCode||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){ui.err='Le code fait 4 lettres.';render();return}
  try{const g=await db.doc('games/'+c).get();if(!g.exists){ui.err='Aucune partie avec le code '+c+'.';render();return}
  code=c;mode='online';st=clone(g.data());seats={};
@@ -563,7 +574,7 @@ function updateBoard(){const wrap=$('#boardWrap'),el=$('#board');const T=st&&mod
  const rk=Object.keys(st.riders||{}).join(',')+'|'+(st.teams||[]).map(t=>t.col).join(',');
  if(rk!==B.ridKey){B.ridKey=rk;buildRiders();if(A.busy)for(const id in A.cur)setRider(id,A.cur[id][0],A.cur[id][1]);else applyFinal()}
  const L=st.last,lk=L?st.gid+':'+(L.stage||0)+':'+L.round:null;
- drawToks();drawJerseys();if(L&&lk!==B.anim){B.anim=lk;if(B.init&&L.frames){playRound(L);drawSpots();return}}
+ drawToks();drawJerseys();if(L&&lk!==B.anim){B.anim=lk;if(B.init&&L.frames&&!isPhone()){playRound(L);drawSpots();return}}
  B.init=true;if(!A.busy)applyFinal();drawSpots();drawToks();drawJerseys()}
 function drawSpots(){const sp=$('#spots');if(!sp||!st||!B.geo)return;let h='';const T=st.track;
  if(st.phase==='place'&&ui.placeRider&&T&&placeTurnMine()){for(let s=0;s<T.S;s++)for(const l of LN(s)){if(at(s).some(o=>st.riders[o].lane===l))continue;const p=B.geo.at(s,l);
@@ -648,16 +659,22 @@ function rankList(){const T=st.track,R=st.riders,J=jerseys();const done=Object.k
 function render(){const P=$('#panel');renderMeta();const err=ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:'';
  if(!mode){$('#action').innerHTML='';P.innerHTML=err+homeHTML();$('#foot').innerHTML='';return}
  let h='';const ph=st&&st.phase;
+ document.body.classList.toggle('screen',isScreen()&&ph!=='lobby');document.body.classList.toggle('screenlobby',isScreen()&&ph==='lobby');document.body.classList.toggle('phone',isPhone());document.body.classList.toggle('showboard',isPhone()&&(ph==='place'||!!ui.showBoard));
+ if(st&&isScreen()&&!['lobby','stage','end','tourEnd'].includes(ph)){$('#action').innerHTML='';P.innerHTML=err+screenHTML();$('#foot').innerHTML='';drawSpots();return}
  if(!st)h='<div class="card"><p class="mute">Connexion à la partie…</p></div>';
  else if(ph==='lobby')h=lobbyHTML();else if(ph==='draft')h=draftHTML();else if(ph==='place')h=placeHTML();else if(ph==='race')h=raceHTML();else if(ph==='bid')h=A.busy?raceHTML():bidHTML();else if(ph==='end')h=A.busy?raceHTML():endHTML();else if(ph==='stage')h=A.busy?raceHTML():stageHTML();else if(ph==='tourEnd')h=tourEndHTML();
  let act='';if(h&&typeof h==='object'){act=h.act;h=h.rest}
- $('#action').innerHTML=act;P.innerHTML=err+h;
+ $('#action').innerHTML=act;P.innerHTML=err+h;drawQR();
  const ak=act&&!A.busy&&/data-act="(cur|card|play|bcur|bcard|bplay|reveal|dsel|dok|prider)"/.test(act)?[ph,st.tour?st.tour.i:0,st.round,st.bid?st.bid.r:0,st.place?st.place.i:0,st.draft?st.draft.i:0,ui.reveal||''].join(':'):null;
- if(ak&&ak!==ui.lastAk&&innerWidth<=700){requestAnimationFrame(()=>$('#action').scrollIntoView({block:'start',behavior:RM?'auto':'smooth'}))}ui.lastAk=ak;
+ if(ak&&ak!==ui.lastAk&&innerWidth<=700&&ph!=='place'){requestAnimationFrame(()=>$('#action').scrollIntoView({block:'start',behavior:'auto'}))}ui.lastAk=ak;
  $('#foot').innerHTML=mode==='online'&&st&&!isHost()&&ph!=='lobby'?(ui.confirmHost?`L'hôte calcule chaque tour. S'il a quitté, tu peux prendre sa place. <button class="btn sm red" data-act="takehost">Oui, je deviens l'hôte</button> <button class="btn sm" data-act="nohost">Annuler</button>`:`La partie est bloquée ? <button class="btn sm" data-act="askhost">Reprendre le rôle d'hôte</button>`):'';
  drawSpots()}
+let qrLib=null;function drawQR(){const el=$('#qr');if(!el)return;
+ const go=()=>{try{el.innerHTML='';new QRCode(el,{text:joinUrl(),width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.remove()}};
+ if(window.QRCode)return go();if(!qrLib){qrLib=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
+ qrLib.then(()=>{if($('#qr'))go2()}).catch(()=>{const e2=$('#qr');if(e2)e2.remove()});function go2(){const e2=$('#qr');if(!e2)return;try{e2.innerHTML='';new QRCode(e2,{text:joinUrl(),width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){e2.remove()}}}
 function renderMeta(){const m=$('#meta');if(!mode){m.innerHTML='';return}
- m.innerHTML=(mode==='online'?`<span class="pill">Partie ${esc(code)}</span>`:'<span class="pill">Écran partagé</span>')+(st&&st.tour?`<span class="pill">Étape ${st.tour.i+1}/${st.tour.n}</span>`:'')+(st&&st.round&&(st.phase==='race'||st.phase==='end')?`<span class="pill">Tour ${st.round}</span>`:'')+(isHost()&&mode==='online'?'<span class="pill">Hôte</span>':'')+`<button class="btn sm" data-act="leave">Quitter</button>`}
+ m.innerHTML=(mode==='online'?`<span class="pill">Partie ${esc(code)}</span>`:'<span class="pill">Écran partagé</span>')+(st&&st.tour?`<span class="pill">Étape ${st.tour.i+1}/${st.tour.n}</span>`:'')+(st&&st.round&&(st.phase==='race'||st.phase==='end')?`<span class="pill">Tour ${st.round}</span>`:'')+(isHost()&&mode==='online'?'<span class="pill">Hôte</span>':'')+(isScreen()?'<button class="btn sm" data-act="fs">Plein écran</button>':'')+(isPhone()&&st.phase!=='lobby'?`<button class="btn sm" data-act="showboard">${ui.showBoard?'Masquer le plateau':'Voir le plateau'}</button>`:'')+`<button class="btn sm" data-act="leave">Quitter</button>`}
 
 function heroArt(){const T={s:'.....'+'.'.repeat(6)+'^^^^vvv'+'.'.repeat(8)+'##'+'.'.repeat(6),S:5,F:34};const g=geom(T,520);
  const riders=[[13,0,'#d6332b','R'],[12,1,'#2c64c2','S'],[11,0,'#14b07a','R'],[16,0,'#1e2024','S'],[9,1,'#ff6db3','R']];
@@ -674,6 +691,7 @@ function homeHTML(){const online=!!db;
  <li><b>Arrivée :</b> à la fin du tour où quelqu'un passe la ligne, celui qui est allé le plus loin gagne.</li></ul></details></div>
  <div class="card grid"><h2>Entrer dans la course</h2><label for="name"><b>Ton nom</b></label><input id="name" type="text" maxlength="24" value="${esc(me.name)}" placeholder="Ex. Bernard" autocomplete="nickname">
  ${online?`<button class="btn red" data-act="create">Créer une partie en ligne</button>
+ <button class="btn" data-act="screen">Partie sur grand écran (plateau pour tous, téléphones pour jouer)</button>
  <div class="row" style="flex-wrap:nowrap"><input id="jc" type="text" maxlength="4" placeholder="Code" value="${esc(ui.joinCode)}" style="text-transform:uppercase;letter-spacing:4px;font-weight:800"><button class="btn" data-act="join">Rejoindre</button></div>`
  :`<p class="small mute">${!ui.dbTried?'Connexion au serveur de parties…':ui.server==='nostore'?"Le serveur de parties n'est pas encore branché : ajoute une base Upstash Redis au projet Vercel, puis redéploie le site.":"Le jeu en ligne n'est pas disponible ici."}</p>`}
  <button class="btn" data-act="local">Jouer sur un seul écran</button></div></div>`}
@@ -685,9 +703,9 @@ function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams(
   ${mode==='local'?`<button class="btn sm" data-act="rmp" data-uid="${esc(s.uid)}" aria-label="Retirer">✕</button>`:''}</li>`};
  const dis=host?'':'disabled',tr=TRACKS.find(t=>t.id===c.track);
  return`<div class="grid g2"><div class="card grid">
- ${mode==='online'?`<div><div class="mute small"><b>Code de la partie</b>, à donner à tes amis</div><div class="row"><span class="code">${esc(code)}</span><button class="btn sm" data-act="copy">Copier</button></div></div>`:'<h2>Joueurs autour de l\'écran</h2>'}
+ ${isScreen()?`<div class="joinbig"><div class="mute"><b>Sortez vos téléphones !</b> Ouvrez cette adresse et tapez le code :</div><div class="url">${esc(location.host+location.pathname)}</div><div class="code big">${esc(code)}</div>${window.claude?'':'<div id="qr" aria-label="QR code pour rejoindre"></div>'}</div>`:mode==='online'?`<div><div class="mute small"><b>Code de la partie</b>, à donner à tes amis</div><div class="row"><span class="code">${esc(code)}</span><button class="btn sm" data-act="copy">Copier</button></div></div>`:'<h2>Joueurs autour de l\'écran</h2>'}
  <ul class="players">${H.map(playerRow).join('')||'<li class="mute">Personne pour l\'instant.</li>'}</ul>
- ${mode==='local'?`<div class="row" style="flex-wrap:nowrap"><input id="np" type="text" maxlength="24" placeholder="Nom du joueur"><button class="btn" data-act="addp" ${H.length>=6?'disabled':''}>Ajouter</button></div>`:`<p class="small mute">${H.length}/6 joueurs. Les autres entrent le code sur cette même page.</p>`}
+ ${mode==='local'?`<div class="row" style="flex-wrap:nowrap"><input id="np" type="text" maxlength="24" placeholder="Nom du joueur"><button class="btn" data-act="addp" ${H.length>=6?'disabled':''}>Ajouter</button></div>`:`<p class="small mute">${H.length}/6 joueurs.${isScreen()?' Ils apparaissent ici dès qu\'ils rejoignent. Ce grand écran ne joue pas : il montre le plateau.':' Les autres entrent le code sur cette même page.'}</p>`}
  </div><div class="card grid"><h2>Réglages de la course</h2>
  <div><label for="fmt" class="small mute"><b>Format</b></label><select id="fmt" ${dis}><option value="one" ${!c.tour?'selected':''}>Course d'un jour</option><option value="tour" ${c.tour?'selected':''}>Tour à étapes (Grand Tour)</option></select></div>
  ${!c.tour?`<div><label for="trk" class="small mute"><b>Parcours</b> (aperçu sur le plateau)</label><select id="trk" ${dis}>${TRACKS.map(t=>`<option value="${t.id}" ${t.id===c.track?'selected':''}>${esc(t.n)}</option>`).join('')}<option value="custom" ${c.track==='custom'?'selected':''}>Parcours personnalisé</option>${String(c.track).startsWith('gen:')?`<option value="${esc(c.track)}" selected>Parcours aléatoire</option>`:''}</select>
@@ -727,7 +745,8 @@ function draftInner(){const d=st.draft,ti=d.order[d.i],tm=st.teams[ti];const min
 
 function placeHTML(){const ti=curTeam(),tm=st.teams[ti];const mine=placeTurnMine();const un=teamRiders(ti).filter(id=>st.riders[id].sq<0);
  return{act:`<div class="card grid"><h2>Placement au départ</h2>
- ${mine?`<p>${mode==='local'?'<b>'+esc(tm.name)+'</b>, ':''}choisis un coureur, puis clique sur une place libre (cercle jaune) dans la zone de départ.</p><div class="tabs">${un.map(id=>`<button class="btn ${ui.placeRider===id?'red':''}" data-act="prider" data-id="${id}">${rName(id)}</button>`).join('')}</div>`
+ ${mine?`<p>${mode==='local'?'<b>'+esc(tm.name)+'</b>, ':''}choisis un coureur, puis clique sur une place libre (cercle jaune) dans la zone de départ.</p><div class="tabs">${un.map(id=>`<button class="btn ${ui.placeRider===id?'red':''}" data-act="prider" data-id="${id}">${rName(id)}</button>`).join('')}</div>
+ ${ui.placeRider?`<div><div class="small mute" style="margin-bottom:6px">Places libres (ligne 1 = tout devant) :</div><div class="tabs">${(()=>{const T=st.track,o=[];for(let q=T.S-1;q>=0;q--)for(const l of LN(q))if(!at(q).some(x=>st.riders[x].lane===l))o.push(`<button class="btn sm" data-act="pspot" data-s="${q}" data-l="${l}">Ligne ${T.S-q} · ${l===0?'droite':'gauche'}</button>`);return o.join('')})()}</div></div>`:''}`
  :`<p class="mute">${esc(tm.name)} place un coureur…</p>`}
  <p class="small mute">${st.teams.some(t=>t.k==='p'||t.k==='m')?'Les équipes automatiques sont déjà placées tout devant. ':''}Chaque équipe place un coureur à son tour. Les équipes de l'ordinateur se placent toutes seules.</p></div>`,rest:`<div class="card"><h3>Équipes</h3><ul class="players" style="margin-top:8px">${st.teams.map((t,i)=>`<li>${av(tCol(i))}${esc(t.name)}${t.k==='a'?' <span class="small mute">ordinateur</span>':t.k!=='h'?' <span class="small mute">automatique</span>':''}</li>`).join('')}</ul></div>`}}
 
@@ -739,11 +758,23 @@ function raceHTML(){const uid=actingUid();const hum=st.teams.map((t,i)=>t.k==='h
   mine=next!==undefined?`<div class="card cover">${av(tCol(next))}<h2 style="margin-top:10px">Au tour de ${esc(tName(next))}</h2><p class="mute">Les autres regardent ailleurs !</p><button class="btn red" data-act="reveal" data-uid="${esc(st.teams[next].uid)}">Voir mes cartes</button></div>`:'<div class="card"><p class="mute">Calcul du tour…</p></div>'}
  else{const ti=teamOf(uid);
   if(ti<0)mine=`<div class="card"><p class="mute">Tu regardes la course en spectateur.</p></div>`;
-  else if(pickOk(ti))mine=`<div class="card"><h3>Cartes jouées ✓</h3><p class="mute">On attend les autres équipes.</p></div>`;
+  else if(pickOk(ti))mine=`<div class="card"><h3>Cartes jouées ✓</h3><p class="mute">On attend les autres équipes.${isPhone()?' Ensuite, regardez le grand écran !':''}</p></div>`;
   else mine=pickPanel(ti)}
  const L=st.last;
  const last=L&&!A.busy&&L.kind==='bk'?`<div class="card"><div class="resolve"><h3 style="flex:1">Enchères de l'échappée</h3><button class="btn sm" data-act="replay">Revoir</button></div><ul class="rk" style="margin-top:8px">${L.bk.ord.map(ti=>{const id=L.bk.rid[ti];return`<li style="grid-template-columns:auto 30px minmax(0,1fr) auto"><span class="num">${mini(L.bk.c1[ti],id)} ${mini(L.bk.c2[ti],id)}</span>${av(tCol(ti))}<span>${esc(tName(ti))} <span class="mute small">${rName(id)}</span></span><span class="small num"><b>${cv(L.bk.c1[ti])+cv(L.bk.c2[ti])}</b>${L.bk.win.includes(id)?' · <b style="color:var(--red)">échappé</b>':''}</span></li>`}).join('')}</ul></div>`:L&&!A.busy?`<div class="card"><div class="resolve"><h3 style="flex:1">Tour ${L.round} : cartes révélées</h3>${L.frames?'<button class="btn sm" data-act="replay">Revoir le tour</button>':''}</div><ul class="rk" style="margin-top:8px">${Object.keys(L.shown).sort((a,b)=>L.fin[b][0]-L.fin[a][0]).map(id=>{const ti=rid2team(id);return`<li><span>${mini(L.shown[id],id)}</span>${av(tCol(ti))}<span>${esc(tName(ti))} <span class="mute small">${rName(id)}</span></span><span class="small num">+${L.fin[id][0]-L.from[id][0]}${L.ex.includes(id)?' · <b>fatigue</b>':''}</span></li>`}).join('')}</ul></div>`:'';
  return{act:mine,rest:`${pbar}<div class="grid g2"><div class="card"><h3>Classement</h3>${rankList()}</div>${last}</div>`}}
+function screenHTML(){const ph=st.phase;const hum=st.teams.map((t,i)=>t.k==='h'?i:-1).filter(i=>i>=0);
+ let title='',wait=[];
+ if(ph==='draft'){title='Choix des spécialistes';wait=[curTeam()]}
+ else if(ph==='place'){title='Placement au départ';wait=[curTeam()]}
+ else if(ph==='bid'){title=`Enchères pour l'échappée : ${st.bid.r===1?'1er':'2e'} tour`;wait=hum.filter(ti=>!bidOk(ti))}
+ else{title=st.tour?`Étape ${st.tour.i+1}/${st.tour.n} · tour ${st.round}`:`Tour ${st.round}`;wait=hum.filter(ti=>!pickOk(ti))}
+ const chips=st.teams.map((t,ti)=>{const w=wait.includes(ti);return`<span class="pchip ${w?'':'ok'}">${av(tCol(ti))}${esc(t.name)} <small>${t.k!=='h'?'ordinateur':w?(ph==='draft'||ph==='place'?'à toi !':'réfléchit…'):'prêt ✓'}</small></span>`}).join('');
+ const L=st.last;
+ const last=L&&!A.busy?(L.kind==='bk'?`<div class="card"><h3>Échappée</h3><ul class="rk" style="margin-top:8px">${L.bk.ord.map(ti=>{const id=L.bk.rid[ti];return`<li style="grid-template-columns:auto 30px minmax(0,1fr) auto"><span class="num">${mini(L.bk.c1[ti],id)} ${mini(L.bk.c2[ti],id)}</span>${av(tCol(ti))}<span>${esc(tName(ti))}</span><span class="num"><b>${cv(L.bk.c1[ti])+cv(L.bk.c2[ti])}</b></span></li>`}).join('')}</ul></div>`
+  :`<div class="card"><div class="resolve"><h3 style="flex:1">Tour ${L.round}</h3><button class="btn sm" data-act="replay">Revoir</button></div><ul class="rk" style="margin-top:8px">${Object.keys(L.shown).sort((a,b)=>L.fin[b][0]-L.fin[a][0]).map(id=>{const ti=rid2team(id);return`<li><span>${mini(L.shown[id],id)}</span>${av(tCol(ti))}<span>${esc(tName(ti))} <span class="mute small">${rName(id)}</span></span><span class="small num">+${L.fin[id][0]-L.from[id][0]}${L.ex.includes(id)?' · <b>fatigue</b>':''}</span></li>`}).join('')}</ul></div>`):'';
+ return`<div class="grid"><div class="card grid"><h2>${esc(title)}</h2><p class="mute" style="margin:0">${A.busy?'Regardez le plateau !':wait.length?'Tout le monde joue sur son téléphone…':'Calcul du tour…'}</p><div class="pbar" style="margin:0">${chips}</div></div>
+ <div class="card"><h3>Classement</h3>${rankList()}</div>${last}</div>`}
 function bidHTML(){const uid=actingUid(),B=st.bid;const hum=st.teams.map((t,i)=>t.k==='h'?i:-1).filter(i=>i>=0);
  const pbar=`<div class="pbar">${st.teams.map((t,ti)=>!isPl(t)?'':`<span class="pchip ${bidOk(ti)?'ok':''}">${av(tCol(ti))}${esc(t.name)} <small>${t.k==='a'?'ordinateur':bidOk(ti)?'a misé ✓':'réfléchit…'}</small></span>`).join('')}</div>`;
  const expl=`<p class="small mute">Chaque équipe choisit un coureur et mise une carte, deux fois de suite. Le plus gros total ${st.teams.filter(isPl).length>=5?'(les deux plus gros, à 5 ou 6 équipes)':''} part en échappée 6 cases devant le peloton. Les échappés perdent leurs cartes misées et prennent 2 cartes Fatigue ; les autres récupèrent leurs cartes. En cas d'égalité, le coureur le plus en arrière l'emporte.</p>`;
@@ -802,7 +833,10 @@ function endHTML(){const rk=st.ranking||[];const w=rk[0]!==undefined?rid2team(rk
 
 /* ---------- actions ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;
- if(a==='create')return createOnline();
+ if(a==='create')return createOnline(false);
+ if(a==='screen')return createOnline(true);
+ if(a==='fs'){try{const d=document.documentElement;const p=document.fullscreenElement?document.exitFullscreen():d.requestFullscreen&&d.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}return}
+ if(a==='showboard'){ui.showBoard=!ui.showBoard;render();setTimeout(()=>{B.key='';updateBoard()},50);return}
  if(a==='join'){ui.joinCode=($('#jc')||{}).value||'';return joinOnline()}
  if(a==='local'){const v=($('#name')&&$('#name').value||'').trim();if(v){me.name=v.slice(0,24);try{localStorage.setItem('fr_name',me.name)}catch(e){}}ui.err='';return startLocal()}
  if(a==='leave')return leave();
@@ -813,6 +847,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='start'){startGame();saveState();return}
  if(a==='dsel'){ui.draftSel[b.dataset.t]=b.dataset.k;render();return}
  if(a==='dok'){writeSeat(actingUid(),{draft:{g:st.gid,k:st.draft.i,R:ui.draftSel.R,S:ui.draftSel.S}});ui.draftSel={R:'',S:''};render();return}
+ if(a==='pspot'){writeSeat(actingUid(),{place:{g:st.gid,k:st.place.i,st:st.tour?st.tour.i:0,rid:ui.placeRider,sq:+b.dataset.s,lane:+b.dataset.l}});ui.placeRider=null;render();return}
  if(a==='prider'){ui.placeRider=b.dataset.id;render();return}
  if(a==='reveal'){ui.reveal=b.dataset.uid;render();return}
  if(a==='cur'){ui.pick.cur=b.dataset.id;ui.pick.sel=null;render();return}
@@ -839,6 +874,7 @@ document.addEventListener('change',e=>{if(!st||!isHost())return;const id=e.targe
  saveState()});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='jc'){ui.joinCode=e.target.value;joinOnline()}if(e.target.id==='np'){const b=document.querySelector('[data-act=addp]');b&&b.click()}});
 document.addEventListener('input',e=>{if(e.target.id==='jc')ui.joinCode=e.target.value;if(e.target.id==='name')me.name=e.target.value});
+{const h=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))ui.joinCode=h}
 render();initCaps();
 }
 </script>
