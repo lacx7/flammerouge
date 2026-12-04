@@ -36,6 +36,15 @@ module.exports = async function handler(req, res) {
   if (b.op === 'ping') return res.status(s ? 200 : 503).json({ ok: !!s, error: s ? undefined : 'no_store' });
   if (!s) return res.status(503).json({ error: 'no_store' });
 
+  if (b.op === 'getBrain' || b.op === 'setBrain') {
+    try {
+      if (b.op === 'getBrain') { const [v] = await pipe(s, [['GET', 'fr:brain']]); return res.json({ value: parse(v) }); }
+      const v = JSON.stringify(b.value || null);
+      if (!b.value || typeof b.value !== 'object' || v.length > 100000) return res.status(400).json({ error: 'bad_value' });
+      await pipe(s, [['SET', 'fr:brain', v]]);
+      return res.json({ ok: true });
+    } catch (e) { return res.status(500).json({ error: String(e.message || e) }); }
+  }
   const code = String(b.code || '');
   if (!/^[A-Z]{4}$/.test(code)) return res.status(400).json({ error: 'bad_code' });
   const uid = b.uid == null ? null : String(b.uid);
