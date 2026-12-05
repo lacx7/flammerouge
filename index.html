@@ -133,7 +133,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 max(3vw,12px) 30px;color:#f3dfbb
 </header>
 <div class="app"><section id="action" aria-live="polite"></section>
 <section id="boardWrap"><div id="tick" role="status"><span id="tickT"></span><button class="btn sm" id="spd" data-act="speed" title="Vitesse de l'animation">×2</button><button class="btn sm" data-act="skip">Passer</button></div><div id="board"></div>
-  <div class="legend"><span><i style="background:#4b4f55"></i>Plat</span><span><i style="background:#b8473b"></i>Montée : max 5</span><span><i style="background:#3b78b5"></i>Descente : min 5</span><span><i style="background:#8b6a44"></i>Pavés : 1 file, pas d'aspiration</span><span><i style="background:#d9a21f"></i>Ravitaillement : 3 files, min 4</span></div>
+  <div class="legend"><span><i style="background:#4b4f55"></i>Plat</span><span><i style="background:#b8473b"></i>Montée : arrêt au pied, puis 5 max</span><span><i style="background:#3b78b5"></i>Descente : min 5</span><span><i style="background:#8b6a44"></i>Pavés : 1 file, pas d'aspiration</span><span><i style="background:#d9a21f"></i>Ravitaillement : 3 files, min 4, −2 fatigue</span></div>
 </section>
 <main id="panel"><p style="color:#fbe9c8">Chargement…</p></main>
 <footer id="foot"></footer></div><div id="modal"></div>
@@ -216,7 +216,7 @@ function positions(){const o={};for(const id in st.riders)o[id]=[st.riders[id].s
 function moveVal(T,sq,c){let v=cv(c);const f=cf(c),t0=T.s[sq];
  if(t0==='v'){const mn=f.includes('D')?7:5;if(v<mn)v=mn}else if(t0==='s'){if(v<4)v=4}
  let up=t0==='^';for(let i=1;i<=v&&!up;i++)if(T.s[sq+i]==='^')up=true;
- if(up){const c2=f.includes('U')?cv(c):5;if(v>c2)v=Math.max(c2,Math.min(v,5))}
+ if(up){const c2=f.includes('U')?cv(c):5;if(v>c2){if(t0==='^')v=c2;else{let d=0;while(d<v&&T.s[sq+d+1]!=='^')d++;v=Math.max(c2,Math.min(v,d))}}}
  return v}
 function draw(r){const h=[];while(h.length<4){if(!r.deck.length){if(!r.rec.length)break;r.deck=shuffle(r.rec);r.rec=[]}h.push(r.deck.shift())}if(!h.length)h.push('X');r.hand=h}
 function flip(o){if(!o.deck.length){o.deck=shuffle(o.disc);o.disc=[]}const c=o.deck.shift();o.disc.push(c);return c}
@@ -288,6 +288,7 @@ function resolve(){const T=st.track,R=st.riders,mv={},shown={},tour=isTour();
   else if(tm.k==='p'){const c=flip(tm);if(ids.length===2){const[a,b]=ids;const fr=(R[a].sq>R[b].sq||(R[a].sq===R[b].sq&&R[a].lane<R[b].lane))?a:b,bk=fr===a?b:a;
     if(c==='A'){mv[fr]='2';mv[bk]='9';shown[fr]=shown[bk]='A'}else{mv[a]=mv[b]=c;shown[a]=shown[b]=c}}else{mv[ids[0]]=c==='A'?'9':c;shown[ids[0]]=c}}
   else{for(const id of ids){const c=flip(R[id]);mv[id]=c==='M'?'5':c;shown[id]=c}}});
+ const sup={};for(const id in mv){const r=R[id];if(T.s[r.sq]!=='s'||!r.rec)continue;let n=0;for(let k=0;k<2;k++){let i=r.rec.indexOf('X');if(i>=0){r.rec.splice(i,1);n++;continue}i=r.deck.indexOf('X');if(i>=0){r.deck.splice(i,1);n++}}if(n)sup[id]=n}
  for(const id in mv)if(cf(mv[id]).includes('V')){const r=R[id];let i=r.rec.indexOf('X');if(i>=0)r.rec.splice(i,1);else{i=r.deck.indexOf('X');if(i>=0)r.deck.splice(i,1)}}
  const order=Object.keys(mv).sort(byFront);const from=positions(),dist={};
  const frames=[];let prev=from;
@@ -303,7 +304,7 @@ function resolve(){const T=st.track,R=st.riders,mv={},shown={},tour=isTour();
   for(const id of cr){const r=R[id];r.sec=TIMES[Math.min(r.sq-T.F,TIMES.length-1)];r.done=true;r.ford=++st.tour.ford;arr.push([id,r.min,r.sec])}
   for(const id in R)if(!R[id].done)R[id].min++;
  }
- st.last={round:st.round,stage:st.tour?st.tour.i:0,shown,dist,from,frames,mid,fin,ex,tok,arr,down0};
+ st.last={round:st.round,stage:st.tour?st.tour.i:0,shown,dist,from,frames,mid,fin,ex,tok,arr,down0,sup};
  if(tour){for(const[id]of arr){R[id].sq=-2;R[id].hand=[]}
   if(Object.values(R).every(r=>r.done)||st.round>=60)endStage();else startRound()}
  else if(Object.values(R).some(r=>r.sq>=T.F)){st.phase='end';st.ranking=Object.keys(R).sort(byFront)}else startRound()}
@@ -647,8 +648,8 @@ async function playRound(L){const run=++A.run;A.busy=true;render();const ids=Obj
  tick(`Tour ${L.round} : les cartes sont révélées !`);for(const id in L.shown)badge(id,L.shown[id],true);await wait(1500);if(!alive())return;
  for(const id in L.shown)badge(id,'',false);
  for(const f of L.frames){const ti=rid2team(f.id),c=L.shown[f.id];const d=L.dist[f.id];
-  let note='';if(f.up){}else if(c==='A')note=f.v===9?' (attaque !)':' (attaque : il protège)';else{const raw=cv(c);if(f.v<raw)note=' (limité en montée)';else if(f.v>raw)note=st.track.s[L.from[f.id][0]]==='s'?' (ravitaillement : min 4)':' (descente)'}
-  if(d<f.v)note+=' : bloqué par les coureurs devant';
+  let note='';if(f.up){}else if(c==='A')note=f.v===9?' (attaque !)':' (attaque : il protège)';else{const raw=cv(c);if(f.v<raw)note=' (arrêt par la montée)';else if(f.v>raw)note=st.track.s[L.from[f.id][0]]==='s'?' (ravitaillement : min 4)':' (descente)'}
+  if(d<f.v)note+=' : bloqué par les coureurs devant';if(L.sup&&L.sup[f.id])note+=` · ravitaillement : −${L.sup[f.id]} fatigue`;
   if(f.up)note=' (se relève : −2)'+note;if(f.crash&&f.crash.length)note+=' · CHUTE dans le virage !';
   tick(`${tName(ti)} · ${rName(f.id)} joue ${c==='A'?'Attaque':c==='M'?'Muscle 5':cv(c)} → ${d} case${d>1?'s':''}${note}`);
   if(f.up){A.down.delete(f.id);setRider(f.id,A.cur[f.id][0],A.cur[f.id][1])}
@@ -701,8 +702,8 @@ function drawToks(){const g=$('#toks');if(!g||!B.geo||!st)return;const T=st.trac
   return`<g transform="translate(${f1(x)} ${f1(y)})" opacity="${tk.v.length?1:.35}"><circle r="13" fill="rgba(0,0,0,.3)" cx="1.5" cy="2"/><circle r="13" fill="${mt?'#fff':'#2fae4f'}" stroke="${mt?'#d6332b':'#fff'}" stroke-width="2.5"/>${mt?'<circle cx="-5" cy="-5" r="2.2" fill="#d6332b"/><circle cx="5" cy="-6" r="2" fill="#d6332b"/><circle cx="-6" cy="5" r="2" fill="#d6332b"/><circle cx="6" cy="5" r="2.2" fill="#d6332b"/>':''}<text y="5" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="${tk.v.length>2?11:13}" fill="${mt?'#3b2a19':'#fff'}">${tk.v.length?tk.v.join('·'):'✓'}</text><title>${mt?'Sommet : points de la montagne':'Sprint intermédiaire : points'} ${tk.v.join(', ')}</title></g>`}).join('')}
 function drawJerseys(){if(!st||!st.riders)return;const J=jerseys();for(const id in st.riders){const e=document.getElementById('r-'+id);if(!e)continue;const c=e.querySelector('.jy');const k=J[id];if(k){c.style.display='';c.setAttribute('stroke',k==='p'?'#d6332b':JC[k][0]);c.setAttribute('stroke-dasharray',k==='p'?'3 3':'')}else c.style.display='none'}}
 
-function terrainNote(id){const T=st.track,r=st.riders[id],t=T.s[r.sq];const n=[];if(r.cr)n.push('à terre après une chute : se relève à ce tour, −2 sur la carte');let zz=false;for(let i=1;i<=9;i++)if(T.s[r.sq+i]==='z')zz=true;if(zz)n.push('virage serré devant : chute si tu y es bloqué');if(t==='v')n.push('part en descente : min 5');if(t==='s')n.push('part du ravitaillement : min 4');
- let up=t==='^';for(let i=1;i<=9;i++)if(T.s[r.sq+i]==='^')up=true;if(up)n.push('montée en vue : max 5');return n.join(' · ')}
+function terrainNote(id){const T=st.track,r=st.riders[id],t=T.s[r.sq];const n=[];if(r.cr)n.push('à terre après une chute : se relève à ce tour, −2 sur la carte');let zz=false;for(let i=1;i<=9;i++)if(T.s[r.sq+i]==='z')zz=true;if(zz)n.push('virage serré devant : chute si tu y es bloqué');if(t==='v')n.push('part en descente : min 5');if(t==='s')n.push('part du ravitaillement : min 4 et −2 fatigue');
+ if(t==='^')n.push('en montée : 5 au maximum');else{let d=0;while(d<12&&T.s[r.sq+d+1]!=='^')d++;if(d<12)n.push(`montée dans ${d+1} cases : une carte au-dessus de 5 s'arrête au pied (${Math.max(5,d)} cases max)`)}return n.join(' · ')}
 function deckInfo(id){const r=st.riders[id];const xs=r.deck.filter(c=>c==='X').length+r.rec.filter(c=>c==='X').length;return`pioche ${r.deck.length} · défausse ${r.rec.length} · fatigue ${xs}`}
 function rankList(){const T=st.track,R=st.riders,J=jerseys();const done=Object.keys(R).filter(id=>R[id].done).sort((a,b)=>(R[a].min*60+R[a].sec)-(R[b].min*60+R[b].sec)||R[a].ford-R[b].ford);
  const ids=Object.keys(R).filter(id=>R[id].sq>=0&&!R[id].done).sort((a,b)=>R[b].sq-R[a].sq||R[a].lane-R[b].lane);
@@ -750,7 +751,8 @@ function homeHTML(){const online=!!db;
  <details><summary>Les règles en bref</summary><ul class="small">
  <li><b>Énergie :</b> choisis un coureur, pioche 4 cartes, joues-en une, les 3 autres vont dans ta défausse. Puis l'autre coureur.</li>
  <li><b>Mouvement :</b> on avance du nombre joué, en partant de la tête. Une case a 2 places ; si elle est pleine, tu t'arrêtes juste derrière.</li>
- <li><b>Montée :</b> une carte au-dessus de 5 compte 5. <b>Descente :</b> si tu y commences, ta carte vaut au moins 5.</li>
+ <li><b>Montée :</b> avec une carte au-dessus de 5, tu t'arrêtes au pied de la côte (ou tu avances de 5 si le pied est plus proche). Déjà dans la montée : 5 au maximum. <b>Descente :</b> si tu y commences, ta carte vaut au moins 5.</li>
+ <li><b>Ravitaillement :</b> 3 files ; si tu en pars, ta carte vaut au moins 4 et tu te débarrasses de 2 cartes Fatigue.</li>
  <li><b>Aspiration :</b> un groupe séparé d'une seule case vide du groupe devant avance d'une case (pas en montée ni sur les pavés).</li>
  <li><b>Fatigue :</b> chaque coureur sans personne juste devant prend une carte Fatigue (valeur 2).</li>
  <li><b>Arrivée :</b> à la fin du tour où quelqu'un passe la ligne, celui qui est allé le plus loin gagne.</li></ul></details>
