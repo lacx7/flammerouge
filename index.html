@@ -26,6 +26,7 @@ header .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:
 #boardWrap{display:none;position:relative;padding:14px max(2vw,8px) 4px;order:1}
 .app{display:flex;flex-direction:column}main{order:3}footer{order:4}
 #action{order:2;width:100%;max-width:1100px;margin:0 auto;padding:18px max(3vw,12px) 0;scroll-margin-top:8px}#action:empty{display:none}
+#modal .mbox.wide{width:min(980px,calc(100% - 24px))}.svb svg{max-height:62vh}.svb{border-radius:12px;overflow:hidden;border:6px solid #3b2312;background:#5f9a3f}.dot{min-width:30px;height:30px;border-radius:99px;border:2px solid var(--line);background:#fffaf0;font-weight:800;cursor:pointer}.dot.on{background:var(--red);color:#fff;border-color:var(--red)}
 #modal .mbg{position:fixed;inset:0;background:rgba(30,18,8,.6);z-index:60}#modal .mbox{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;display:grid;gap:10px}#modal .mbox p{margin:0}
 .specs.ro .spec{cursor:default}.spec.gone{opacity:.45}.big2{font:400 22px "Lilita One",sans-serif}.opt{display:inline-flex;padding:4px 12px;border-radius:99px;background:#e4f3d2;font-weight:800;font-size:14px}
 .home{display:grid;gap:18px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"top go" "info go";align-items:start}.h-top{grid-area:top}.h-info{grid-area:info}.h-go{grid-area:go}
@@ -37,7 +38,7 @@ header .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:
 body.screenlobby main{order:0}body.screenlobby #boardWrap{order:3}body.phone #boardWrap{display:none!important}body.phone.showboard #boardWrap{display:block!important}
 body.screen .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,27vw);align-items:start}
 body.screen #boardWrap{grid-column:1;grid-row:1/span 4;padding:16px 10px 10px 16px}body.screen #board{max-width:none}
-body.screen #action{display:none}body.screen main{grid-column:2;grid-row:1;max-width:none;width:100%;padding:16px 16px 30px 6px}body.screen footer{grid-column:2}
+body.screen.nob main{grid-column:1/span 2}body.screen #action{display:none}body.screen main{grid-column:2;grid-row:1;max-width:none;width:100%;padding:16px 16px 30px 6px}body.screen footer{grid-column:2}
 body.screen main .g2{grid-template-columns:minmax(0,1fr)}body.screen #tick{font-size:20px;bottom:24px;max-width:min(92%,900px);padding:12px 12px 12px 20px}
 .joinbig{text-align:center;display:grid;gap:6px;justify-items:center}.joinbig .url{font:400 22px "Lilita One",sans-serif;word-break:break-all}.code.big{font-size:clamp(60px,9vw,110px);letter-spacing:12px}
 #qr{background:#fff;padding:10px;border-radius:12px;box-shadow:0 3px 0 #c8ad7a}#qr img,#qr canvas{display:block;width:170px;height:170px}
@@ -266,10 +267,10 @@ function startGame(){
   if(tm.k==='m'){for(const t of['R','S']){const r=st.riders[ti+t];r.base=baseDeck(t).concat(t==='S'?['M']:[]);r.deck=shuffle(r.base);r.disc=[]}}});
  st.track=buildTrack(stageTrackId(),c.custom,teams.length*2);aiAssign();
  const hum=teams.map((t,i)=>isPl(t)?i:-1).filter(i=>i>=0);
- if(c.specs){const n=hum.length>3?2:1;const pool={R:{},S:{}};for(const t of['R','S'])for(const k in SPEC[t])pool[t][k]=n;st.draft={order:shuffle(hum),i:0,pool};st.phase='draft'}
+ if(c.specs){const pool={R:{},S:{}};for(const t of['R','S'])for(const k in SPEC[t])pool[t][k]=99;st.draft={order:shuffle(hum),i:0,pool,sim:typeof mode!=='undefined'&&mode==='online',done:{}};st.phase='draft'}
  else{initDecks();goPlace()}}
 function initDecks(){st.teams.forEach((tm,ti)=>{if(isPl(tm))for(const id of teamRiders(ti)){const r=st.riders[id];r.base=specDeck(r.ty,r.sp).sort((a,b)=>cv(a)-cv(b));r.deck=shuffle(r.base)}})}
-function applyDraft(sel){const d=st.draft,ti=d.order[d.i];for(const t of['R','S']){const k=sel[t];if(k&&SPEC[t][k]&&d.pool[t][k]>0){d.pool[t][k]--;st.riders[ti+t].sp=k}}d.i++;if(d.i>=d.order.length){initDecks();goPlace()}}
+function applyDraft(sel,ti){const d=st.draft;if(ti==null)ti=d.order[d.i];d.done=d.done||{};if(d.done[ti])return;for(const t of['R','S']){const k=sel[t];if(k&&SPEC[t][k])st.riders[ti+t].sp=k}d.done[ti]=1;if(d.sim){if(d.order.every(t=>d.done[t])){initDecks();goPlace()}}else{d.i++;if(d.i>=d.order.length){initDecks();goPlace()}}}
 function makeToks(T){const runs=[];let i=T.S;while(i<T.F){if(T.s[i]==='^'){let j=i;while(j<T.F&&T.s[j]==='^')j++;runs.push({a:i,b:j-1});i=j}else i++}
  let li=-1,ll=0;runs.forEach((r,k)=>{if(r.b-r.a+1>ll){ll=r.b-r.a+1;li=k}});
  const toks=runs.map((r,k)=>({sq:r.b,k:'mt',v:k===li?[5,3,1]:[2,1],m:k===li}));
@@ -348,7 +349,8 @@ function finalBonus(){const TT=st.tour,n=TT.n,col=(n<=7||st.teams.length===2)?0:
  const last=TT.last||[];const best=ti=>Math.min(...teamRiders(ti).map(id=>{const i=last.indexOf(id);return i<0?99:i}));
  TT.final=st.teams.map((t,i)=>i).sort((a,c)=>TT.tp[c]-TT.tp[a]||best(a)-best(c))}
 function hostStep(){
- if(st.phase==='draft'){const d=st.draft,tm=st.teams[d.order[d.i]];if(tm.k==='a'){applyDraft(aiDraft());return true}const s=seats[tm.uid],x=s&&s.draft;if(x&&x.g===st.gid&&x.k===d.i){applyDraft(x);return true}}
+ if(st.phase==='draft'&&st.draft.sim){const d=st.draft;let ch=false;for(const ti of d.order){if(st.phase!=='draft')break;if(d.done[ti])continue;const tm=st.teams[ti];if(tm.k==='a'){applyDraft(aiDraft(ti),ti);ch=true;continue}const x=seats[tm.uid]&&seats[tm.uid].draft;if(x&&x.g===st.gid&&x.k==='s'){applyDraft(x,ti);ch=true}}if(ch)return true}
+ else if(st.phase==='draft'){const d=st.draft,tm=st.teams[d.order[d.i]];if(tm.k==='a'){applyDraft(aiDraft());return true}const s=seats[tm.uid],x=s&&s.draft;if(x&&x.g===st.gid&&x.k===d.i){applyDraft(x);return true}}
  else if(st.phase==='place'){const ti=st.place.steps[st.place.i];if(st.teams[ti].k==='a'){return applyPlace(ti,aiPlace(ti))}const s=seats[st.teams[ti].uid],x=s&&s.place;if(x&&x.g===st.gid&&x.k===st.place.i&&x.st===(st.tour?st.tour.i:0)){if(applyPlace(ti,x))return true}}
  else if(st.phase==='race'){if(allPicked()){resolve();return true}}
  else if(st.phase==='bid'){if(st.teams.every((tm,ti)=>tm.k!=='h'||bidOk(ti))){resolveBid();return true}}
@@ -369,7 +371,7 @@ function aiMutate(w,style,sig){const S=AISTYLES[style]||{};const o=Object.assign
 function aiBrainStyle(style){if(!AIBRAIN||!AIBRAIN.styles)AIBRAIN={styles:{},games:0};return AIBRAIN.styles[style]||(AIBRAIN.styles[style]={w:null,base:.5,bn:0,cd:null,cs:0,cn:0,acc:0})}
 function aiAssign(){const names=Object.keys(AISTYLES);const pool=shuffle(names);let k=0;st.teams.forEach(t=>{if(t.k!=='a')return;const style=pool[k++%pool.length];const inc=aiWeights(style);const b=aiBrainStyle(style);
  if(!b.cd)b.cd=aiMutate(inc,style,.8).d;const cand=Math.random()<.5;const w=Object.assign({},inc);if(cand)for(const x in b.cd)w[x]=Math.max(0,+(w[x]+b.cd[x]).toFixed(3));t.ai={style,w,cand}})}
-function aiDraft(){const d=st.draft,ti=d.order[d.i],tm=st.teams[ti],S=AISTYLES[tm.ai&&tm.ai.style]||AISTYLES.regulier,o={};
+function aiDraft(t0){const d=st.draft,ti=t0!=null?t0:d.order[d.i],tm=st.teams[ti],S=AISTYLES[tm.ai&&tm.ai.style]||AISTYLES.regulier,o={};
  for(const t of['R','S']){const pref=S.sp[t].filter(k=>d.pool[t][k]>0);const any=Object.keys(SPEC[t]).filter(k=>d.pool[t][k]>0);o[t]=pref.length&&Math.random()<.85?pref[Math.floor(Math.random()*pref.length)]:Math.random()<.3||!any.length?'':any[Math.floor(Math.random()*any.length)]}return o}
 function aiPlace(ti){const T=st.track;const id=teamRiders(ti).find(x=>st.riders[x].sq<0);const spots=[];
  for(let s=T.S-1;s>=0;s--)for(const l of LN(s))if(!at(s).some(o=>st.riders[o].lane===l))spots.push([s,l]);
@@ -621,7 +623,7 @@ function buildRiders(){const g=B.geo,L=g.q*.62,w=g.lw*.86;const ids=Object.keys(
 function setRider(id,s,l){const e=document.getElementById('r-'+id);if(!e||!B.geo)return;A.cur[id]=[s,l];if(s<0){e.style.display='none';return}e.style.display='';
  const p=B.geo.at(s,l);e.setAttribute('transform',`translate(${f1(p.x)} ${f1(p.y)})`);const dn=A.busy?A.down.has(id):!!(st&&st.riders&&st.riders[id]&&st.riders[id].cr);e.querySelector('.bk').setAttribute('transform',`rotate(${f1(p.a+(dn?78:0))})`);e.querySelector('.crx').style.display=dn?'':'none'}
 function applyFinal(){if(!st||!st.riders)return;for(const id in st.riders)setRider(id,st.riders[id].sq,st.riders[id].lane)}
-function updateBoard(){const wrap=$('#boardWrap'),el=$('#board');const T=st&&mode?trk():null;
+function updateBoard(){const wrap=$('#boardWrap'),el=$('#board');const T=st&&mode&&st.phase!=='draft'?trk():null;
  if(!T){wrap.classList.remove('on');el.innerHTML='';B.key='';B.ridKey='';return}
  wrap.classList.add('on');const W=Math.round(el.clientWidth||Math.min(1240,innerWidth-34));
  const key=T.s+'|'+T.S+'|'+W;
@@ -678,7 +680,7 @@ async function playRound(L){const run=++A.run;A.busy=true;render();const ids=Obj
  tick(null);A.busy=false;applyFinal();render()}
 
 /* ---------- qui joue ---------- */
-function curTeam(){if(st.phase==='draft')return st.draft.order[st.draft.i];if(st.phase==='place')return st.place.steps[st.place.i];return -1}
+function curTeam(){if(st.phase==='draft')return st.draft.sim?-1:st.draft.order[st.draft.i];if(st.phase==='place')return st.place.steps[st.place.i];return -1}
 function actingUid(){if(mode==='online')return me.uid;if(st.phase==='draft'||st.phase==='place'){const ti=curTeam();return ti>=0?st.teams[ti].uid:null}return ui.reveal}
 function placeTurnMine(){const ti=curTeam();if(ti<0)return false;const u=st.teams[ti].uid,s=seats[u];return u===actingUid()&&!(s&&s.place&&s.place.g===st.gid&&s.place.k===st.place.i&&s.place.st===(st.tour?st.tour.i:0))}
 
@@ -726,7 +728,7 @@ function rankList(){const T=st.track,R=st.riders,J=jerseys();const done=Object.k
 function render(){const P=$('#panel');renderMeta();renderModal();const err=ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:'';
  if(!mode){$('#action').innerHTML='';P.innerHTML=err+homeHTML();$('#foot').innerHTML='';return}
  let h='';const ph=st&&st.phase;
- document.body.classList.toggle('screen',isScreen()&&ph!=='lobby');document.body.classList.toggle('screenlobby',isScreen()&&ph==='lobby');document.body.classList.toggle('phone',isPhone());document.body.classList.toggle('showboard',isPhone()&&(ph==='place'||!!ui.showBoard));
+ document.body.classList.toggle('screen',isScreen()&&ph!=='lobby');document.body.classList.toggle('screenlobby',isScreen()&&ph==='lobby');document.body.classList.toggle('phone',isPhone());document.body.classList.toggle('nob',ph==='draft');document.body.classList.toggle('showboard',isPhone()&&(ph==='place'||!!ui.showBoard));
  if(st&&isScreen()&&!['lobby','stage','end','tourEnd'].includes(ph)){$('#action').innerHTML='';P.innerHTML=err+screenHTML();$('#foot').innerHTML='';drawSpots();return}
  if(!st)h='<div class="card"><p class="mute">Connexion à la partie…</p></div>';
  else if(ph==='lobby')h=lobbyHTML();else if(ph==='draft')h=draftHTML();else if(ph==='place')h=placeHTML();else if(ph==='race')h=raceHTML();else if(ph==='bid')h=A.busy?raceHTML():bidHTML();else if(ph==='end')h=A.busy?raceHTML():endHTML();else if(ph==='stage')h=A.busy?raceHTML():stageHTML();else if(ph==='tourEnd')h=tourEndHTML();
@@ -743,8 +745,9 @@ let qrLib=null;function drawQR(){const el=$('#qr');if(!el)return;
  if(window.QRCode)return go();if(!qrLib){qrLib=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
  qrLib.then(()=>{if($('#qr'))go2()}).catch(()=>{const e2=$('#qr');if(e2)e2.remove()});function go2(){const e2=$('#qr');if(!e2)return;try{e2.innerHTML='';new QRCode(e2,{text:joinUrl(),width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){e2.remove()}}}
 function renderModal(){const M=$('#modal');if(!ui.modal){if(M.innerHTML)M.innerHTML='';return}
- if(ui.modal==='id'){if(M.dataset.k==='id'+ui.modalUid&&M.innerHTML)return}else{if(M.dataset.k===ui.modal&&M.innerHTML)return;M.dataset.k=ui.modal}
+ if(ui.modal==='id'){if(M.dataset.k==='id'+ui.modalUid&&M.innerHTML)return}else if(ui.modal!=='stages'){if(M.dataset.k===ui.modal&&M.innerHTML)return;M.dataset.k=ui.modal}
  const row=t=>baseDeck(t).map(c=>mc(c,t)).join('');
+ if(ui.modal==='stages'){const k='stages'+(ui.svI||0);if(M.dataset.k===k&&M.innerHTML)return;M.dataset.k=k;M.innerHTML=`<div class="mbg" data-act="closem"></div><div class="mbox card wide" role="dialog" aria-modal="true"><div class="row"><h2 style="flex:1">${st.cfg.tour?'Les étapes':'Le parcours'}</h2><button class="btn sm" data-act="closem">Fermer</button></div>${stagesView()}</div>`;return}
  if(ui.modal==='title'){M.innerHTML=`<div class="mbg"></div><div class="mbox card" role="dialog" aria-modal="true"><h2>Nom de la partie</h2>
  <label class="fl2"><span>Comment s'appelle cette course ?</span><input id="tt" type="text" maxlength="40" value="${esc(st.cfg.title||'')}" placeholder="Ex. Le Tour des copains"></label>
  <div class="row"><button class="btn" data-act="ttskip">Plus tard</button><button class="btn red" data-act="ttok" style="flex:1">Valider</button></div></div>`;setTimeout(()=>{const n=$('#tt');n&&n.focus()},0);return}
@@ -833,7 +836,7 @@ function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams(
   <ol class="rk">${c.stages.map((id,i)=>`<li style="grid-template-columns:26px minmax(0,1fr) auto"><span class="n">${i+1}</span><span>${esc(trackName(id))}${c.rest&&i===Math.floor(c.stages.length/2)-1&&c.stages.length>=3?' <span class="small mute">· puis jour de repos</span>':''}</span>${host?`<span class="row" style="gap:4px;flex-wrap:nowrap">${i?`<button class="btn sm" data-act="upst" data-i="${i}" aria-label="Monter">↑</button>`:''}<button class="btn sm" data-act="rmst" data-i="${i}" aria-label="Retirer">✕</button></span>`:''}</li>`).join('')}</ol>
   ${host&&c.stages.length<21?`<button class="btn sm" data-act="genst">+ Étape aléatoire</button><select id="addst"><option value="">+ Ajouter une étape…</option>${TRACKS.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}<option value="custom">Parcours personnalisé</option></select>`:''}
   <label class="chk"><input type="checkbox" id="rest" ${c.rest?'checked':''} ${dis}> Jour de repos à mi-parcours</label>
-  <div><button class="btn sm" data-act="tourrules">Règles d'un Tour</button></div></div>`}
+  <div class="row"><button class="btn sm" data-act="stages">Découvrir les étapes</button><button class="btn sm" data-act="tourrules">Règles d'un Tour</button></div></div>`}
  ${(c.tour?c.stages.includes('custom'):c.track==='custom')?`<div><label for="cust" class="small mute"><b>Parcours personnalisé</b> : . plat, ^ montée, v descente, # pavés, s ravitaillement</label><input id="cust" type="text" value="${esc(c.custom)}" ${dis} style="margin-top:6px"></div>`:''}
  <label class="chk"><input type="checkbox" id="brk" ${c.breakaway?'checked':''} ${dis}> Échappée : enchères au départ (extension Peloton)</label>
  <label class="chk"><input type="checkbox" id="specs" ${c.specs?'checked':''} ${dis}> Coureurs spécialistes (cartes spéciales du Grand Tour${c.tour?', gardés pour tout le tour':''})</label>
@@ -853,24 +856,35 @@ function lobbySummary(){const c=st.cfg,o=[];if(c.specs)o.push('Coureurs spécial
  ${c.tour?`<ol class="rk">${c.stages.map((id,i)=>`<li style="grid-template-columns:26px minmax(0,1fr)"><span class="n">${i+1}</span><span>${esc(trackName(id))}</span></li>`).join('')}</ol>`
  :`<div><div class="small mute"><b>Parcours</b></div><div class="big2">${esc(trackName(c.track))}</div>${tr?`<p class="small mute" style="margin:2px 0 0">${esc(tr.d)}</p>`:''}</div>`}
  <div><div class="small mute" style="margin-bottom:6px"><b>Options activées</b></div>${o.length?`<div class="tabs">${o.map(x=>`<span class="opt">✓ ${x}</span>`).join('')}</div>`:'<p class="small" style="margin:0">Aucune : règles de base.</p>'}</div>
- <div class="row">${c.tour?'<button class="btn sm" data-act="tourrules">Règles d\'un Tour</button>':''}<button class="btn sm" data-act="deck">Découvrir le deck de base</button><button class="btn sm" data-act="tuto">Comment jouer (vidéo)</button></div>
+ <div class="row"><button class="btn sm" data-act="stages">${c.tour?'Découvrir les étapes':'Voir le parcours'}</button>${c.tour?'<button class="btn sm" data-act="tourrules">Règles d\'un Tour</button>':''}<button class="btn sm" data-act="deck">Découvrir le deck de base</button><button class="btn sm" data-act="tuto">Comment jouer (vidéo)</button></div>
  <p class="mute" style="margin:0">L'hôte lance la course quand tout le monde est là.</p></div>`}
 
-function draftHTML(){return{act:draftInner(),rest:''}}
-function draftInner(){const d=st.draft,ti=d.order[d.i],tm=st.teams[ti];const mine=tm.uid===actingUid();const s=seats[tm.uid];const sent=s&&s.draft&&s.draft.g===st.gid&&s.draft.k===d.i;
+function stageIds(){const c=st.cfg;return c.tour?c.stages.slice():[c.track]}
+const SV={};function stagePreview(id){const W=1000,key=id+'|'+(id==='custom'?st.cfg.custom:'');if(SV[key])return SV[key];const T=buildTrack(id,st.cfg.custom,Math.max(4,((st.teams||[]).length||2)*2));const g=geom(T,W);
+ const cnt=ch=>T.s.slice(T.S,T.F).split('').filter(x=>x===ch).length;const info={up:cnt('^'),dn:cnt('v'),pv:cnt('#'),len:T.F-T.S};
+ return SV[key]={svg:`<svg viewBox="0 0 ${W} ${g.H}" style="display:block;width:100%;height:auto" role="img" aria-label="Plateau de l'étape">${drawStatic(T,g)}</svg>`,info}}
+function stagesView(){const ids=stageIds(),n=ids.length;let k=ui.svI||0;if(k>=n)k=ui.svI=0;const id=ids[k],P=stagePreview(id),i=P.info;const tour=st.cfg.tour;
+ const tags=[`${i.len} cases`,i.up?`${i.up} cases de montée`:'',i.dn?`${i.dn} de descente`:'',i.pv?`${i.pv} de pavés`:''].filter(Boolean).join(' · ');
+ return`<div class="grid" style="gap:10px">${tour?`<div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="svp" ${k<=0?'disabled':''} aria-label="Étape précédente">◀</button><div style="flex:1;text-align:center"><div class="small mute"><b>Étape n°${k+1}/${n}</b></div><div class="big2">${esc(trackName(id))}</div></div><button class="btn sm" data-act="svn" ${k>=n-1?'disabled':''} aria-label="Étape suivante">▶</button></div>`:`<div class="big2">${esc(trackName(id))}</div>`}
+ <div class="svb">${P.svg}</div><p class="small mute" style="margin:0;text-align:center">${tags}</p>
+ ${tour&&n>1?`<div class="tabs" style="justify-content:center">${ids.map((x,j)=>`<button class="dot ${j===k?'on':''}" data-act="svg" data-i="${j}" aria-label="Étape ${j+1}">${j+1}</button>`).join('')}</div>`:''}</div>`}
+function stagesCard(){return`<div class="card grid"><h2>${st.cfg.tour?'Découvrir les étapes':'Le parcours'}</h2>${stagesView()}</div>`}
+function draftHTML(){return{act:draftInner(),rest:stagesCard()}}
+function draftInner(){const d=st.draft;d.done=d.done||{};const ti=d.sim?st.teams.findIndex(t=>t.k==='h'&&t.uid===me.uid):d.order[d.i],tm=ti>=0?st.teams[ti]:null;const s=tm&&seats[tm.uid];const sent=!!(s&&s.draft&&s.draft.g===st.gid&&s.draft.k===(d.sim?'s':d.i));const mine=!!tm&&tm.uid===actingUid()&&!d.done[ti]&&!sent;
+ const waitN=d.order.filter(t=>!d.done[t]).map(t=>esc(tName(t)));
  const col=(t,right,ro)=>`<div class="specs ${right?'right':''} ${ro?'ro':''}"><h3>${ro?(t==='R'?'Les rouleurs':'Les sprinteurs'):t==='R'?'Ton rouleur':'Ton sprinteur'}</h3>
   <button class="spec ${!ro&&!ui.draftSel[t]?'on':''}" ${ro?'tabindex="-1"':''} data-act="${ro?'':'dsel'}" data-t="${t}" data-k=""><span class="sh"><b>Standard</b></span><span class="tag">${STDDESC[t]}</span><div class="pop">${specDetail(t,'')}</div></button>
-  ${Object.keys(SPEC[t]).map(k=>`<button class="spec ${!ro&&ui.draftSel[t]===k?'on':''} ${d.pool[t][k]>0?'':'gone'}" ${ro?'tabindex="-1"':''} data-act="${ro?'':'dsel'}" data-t="${t}" data-k="${k}" ${!ro&&!(d.pool[t][k]>0)?'disabled':''}>
-   <span class="sh"><b>${SPEC[t][k].n}</b><span class="stock">${d.pool[t][k]>0?'reste '+d.pool[t][k]:'pris'}</span></span><span class="tag">${TAG[k]}</span>
+  ${Object.keys(SPEC[t]).map(k=>`<button class="spec ${!ro&&ui.draftSel[t]===k?'on':''} " ${ro?'tabindex="-1"':''} data-act="${ro?'':'dsel'}" data-t="${t}" data-k="${k}" >
+   <span class="sh"><b>${SPEC[t][k].n}</b></span><span class="tag">${TAG[k]}</span>
    <span class="mrow"><span class="lbl">Retire</span>${SPEC[t][k].rm.map(c=>mc(c,t,'out')).join('')}</span>
    <span class="mrow"><span class="lbl">Ajoute</span>${SPEC[t][k].add.map(c=>mc(c,t,'in')).join('')}</span><div class="pop">${specDetail(t,k)}</div></button>`).join('')}</div>`;
- const done=d.order.slice(0,d.i).map(t=>`<li>${av(tCol(t))}<span>${esc(tName(t))} : ${esc(st.riders[t+'R'].sp?SPEC.R[st.riders[t+'R'].sp].n:'Rouleur standard')}, ${esc(st.riders[t+'S'].sp?SPEC.S[st.riders[t+'S'].sp].n:'Sprinteur standard')}</span></li>`).join('');
+ const done=(d.sim?d.order.filter(t=>d.done[t]):d.order.slice(0,d.i)).map(t=>`<li>${av(tCol(t))}<span>${esc(tName(t))} : ${esc(st.riders[t+'R'].sp?SPEC.R[st.riders[t+'R'].sp].n:'Rouleur standard')}, ${esc(st.riders[t+'S'].sp?SPEC.S[st.riders[t+'S'].sp].n:'Sprinteur standard')}</span></li>`).join('');
  return`<div class="card grid"><h2>Choix des spécialistes</h2>
- ${mine&&!sent?`<p>${mode==='local'?'<b>'+esc(tm.name)+'</b>, à toi : ':'À toi : '}choisis un spécialiste pour chacun de tes coureurs. Le détail de ton choix (pouvoirs et paquet complet) s'affiche sous la liste.</p>
+ ${mine?`<p>${mode==='local'?'<b>'+esc(tm.name)+'</b>, à toi : ':'À toi : '}choisis un spécialiste pour chacun de tes coureurs. Le détail de ton choix (pouvoirs et paquet complet) s'affiche sous la liste.</p>
  <div class="grid g2">${col('R')}${col('S',true)}</div>
  <div class="grid g2"><div class="detail">${specDetail('R',ui.draftSel.R)}</div><div class="detail">${specDetail('S',ui.draftSel.S)}</div></div>
  <div><button class="btn red" data-act="dok">Valider mes coureurs</button></div>`
- :`<p><b>${esc(tm.name)}</b> choisit ses spécialistes… En attendant, découvre-les pour préparer ton choix :</p><div class="grid g2">${col('R',false,true)}${col('S',true,true)}</div>`}
+ :`<p>${d.sim?(sent||(tm&&d.done[ti])?'C\'est noté ! On attend encore : <b>'+waitN.join(', ')+'</b>.':'Chacun choisit ses spécialistes…'):'<b>'+esc(tm.name)+'</b> choisit ses spécialistes… En attendant, découvre-les pour préparer ton choix :'}</p><div class="grid g2">${col('R',false,true)}${col('S',true,true)}</div>`}
  ${done?`<ul class="players">${done}</ul>`:''}</div>`}
 
 function placeHTML(){const ti=curTeam(),tm=st.teams[ti];const mine=placeTurnMine();const un=teamRiders(ti).filter(id=>st.riders[id].sq<0);
@@ -895,16 +909,16 @@ function raceHTML(){const uid=actingUid();const hum=st.teams.map((t,i)=>t.k==='h
  return{act:mine,rest:`${pbar}<div class="grid g2"><div class="card"><h3>Classement</h3>${rankList()}</div>${last}</div>`}}
 function screenHTML(){const ph=st.phase;const hum=st.teams.map((t,i)=>t.k==='h'?i:-1).filter(i=>i>=0);
  let title='',wait=[];
- if(ph==='draft'){title='Choix des spécialistes';wait=[curTeam()]}
+ if(ph==='draft'){title='Choix des spécialistes';wait=st.draft.sim?st.draft.order.filter(t=>!(st.draft.done||{})[t]):[curTeam()]}
  else if(ph==='place'){title='Placement au départ';wait=[curTeam()]}
  else if(ph==='bid'){title=`Enchères pour l'échappée : ${st.bid.r===1?'1er':'2e'} tour`;wait=hum.filter(ti=>!bidOk(ti))}
  else{title=st.tour?`Étape ${st.tour.i+1}/${st.tour.n} · tour ${st.round}`:`Tour ${st.round}`;wait=hum.filter(ti=>!pickOk(ti))}
- const chips=st.teams.map((t,ti)=>{const w=wait.includes(ti);return`<span class="pchip ${w?'':'ok'}">${av(tCol(ti))}${esc(t.name)} <small>${t.k!=='h'?aiTag(t):w?(ph==='draft'||ph==='place'?'à toi !':'réfléchit…'):'prêt ✓'}</small></span>`}).join('');
+ const chips=st.teams.map((t,ti)=>{const w=wait.includes(ti);return`<span class="pchip ${w?'':'ok'}">${av(tCol(ti))}${esc(t.name)} <small>${t.k!=='h'?aiTag(t):w?(ph==='draft'&&st.draft.sim?'choisit…':ph==='draft'||ph==='place'?'à toi !':'réfléchit…'):'prêt ✓'}</small></span>`}).join('');
  const L=st.last;
  const last=L&&!A.busy?(L.kind==='bk'?`<div class="card"><h3>Échappée</h3><ul class="rk" style="margin-top:8px">${L.bk.ord.map(ti=>{const id=L.bk.rid[ti];return`<li style="grid-template-columns:auto 30px minmax(0,1fr) auto"><span class="num">${mini(L.bk.c1[ti],id)} ${mini(L.bk.c2[ti],id)}</span>${av(tCol(ti))}<span>${esc(tName(ti))}</span><span class="num"><b>${cv(L.bk.c1[ti])+cv(L.bk.c2[ti])}</b></span></li>`}).join('')}</ul></div>`
   :`<div class="card"><div class="resolve"><h3 style="flex:1">Tour ${L.round}</h3><button class="btn sm" data-act="replay">Revoir</button></div><ul class="rk" style="margin-top:8px">${Object.keys(L.shown).sort((a,b)=>L.fin[b][0]-L.fin[a][0]).map(id=>{const ti=rid2team(id);return`<li><span>${mini(L.shown[id],id)}</span>${av(tCol(ti))}<span>${esc(tName(ti))} <span class="mute small">${rLabel(id)}</span></span><span class="small num">+${L.fin[id][0]-L.from[id][0]}${L.ex.includes(id)?' · <b>fatigue</b>':''}</span></li>`}).join('')}</ul></div>`):'';
- return`<div class="grid"><div class="card grid"><h2>${esc(title)}</h2><p class="mute" style="margin:0">${A.busy?'Regardez le plateau !':wait.length?'Tout le monde joue sur son téléphone…':'Calcul du tour…'}</p><div class="pbar" style="margin:0">${chips}</div></div>
- <div class="card"><h3>Classement</h3>${rankList()}</div>${last}</div>`}
+ return`<div class="grid"><div class="card grid"><h2>${esc(title)}</h2><p class="mute" style="margin:0">${ph==='draft'?'Chacun choisit sur son téléphone…':A.busy?'Regardez le plateau !':wait.length?'Tout le monde joue sur son téléphone…':'Calcul du tour…'}</p><div class="pbar" style="margin:0">${chips}</div></div>${ph==='draft'?stagesCard():''}
+ ${ph==='draft'?'':`<div class="card"><h3>Classement</h3>${rankList()}</div>`}${last}</div>`}
 function bidHTML(){const uid=actingUid(),B=st.bid;const hum=st.teams.map((t,i)=>t.k==='h'?i:-1).filter(i=>i>=0);
  const pbar=`<div class="pbar">${st.teams.map((t,ti)=>!isPl(t)?'':`<span class="pchip ${bidOk(ti)?'ok':''}">${av(tCol(ti))}${esc(t.name)} <small>${t.k==='a'?aiTag(t):bidOk(ti)?'a misé ✓':'réfléchit…'}</small></span>`).join('')}</div>`;
  const expl=`<p class="small mute">Chaque équipe choisit un coureur et mise une carte, deux fois de suite. Le plus gros total ${st.teams.filter(isPl).length>=5?'(les deux plus gros, à 5 ou 6 équipes)':''} part en échappée 6 cases devant le peloton. Les échappés perdent leurs cartes misées et prennent 2 cartes Fatigue ; les autres récupèrent leurs cartes. En cas d'égalité, le coureur le plus en arrière l'emporte.</p>`;
@@ -992,8 +1006,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='addp'){const v=($('#np').value||'').trim().slice(0,24);if(!v||seatList().length>=6)return;lsN++;const u=new Set(Object.values(seats).map(x=>x.team)),ur=new Set(Object.values(seats).flatMap(x=>[x.rn,x.sn]));seats['L'+lsN]={name:v,t:lsN,team:'',rn:'',sn:''};ui.modal='id';ui.modalUid='L'+lsN;render();return}
  if(a==='rmp'){delete seats[b.dataset.uid];render();return}
  if(a==='start'){b.disabled=true;loadBrain().finally(()=>{startGame();saveState()});return}
+ if(a==='stages'){ui.svI=0;ui.modal='stages';render();return}
+ if(a==='svp'||a==='svn'||a==='svg'){ui.svI=a==='svg'?+b.dataset.i:Math.max(0,(ui.svI||0)+(a==='svn'?1:-1));render();return}
  if(a==='dsel'){ui.draftSel[b.dataset.t]=b.dataset.k;render();return}
- if(a==='dok'){writeSeat(actingUid(),{draft:{g:st.gid,k:st.draft.i,R:ui.draftSel.R,S:ui.draftSel.S}});ui.draftSel={R:'',S:''};render();return}
+ if(a==='dok'){writeSeat(actingUid(),{draft:{g:st.gid,k:st.draft.sim?'s':st.draft.i,R:ui.draftSel.R,S:ui.draftSel.S}});ui.draftSel={R:'',S:''};render();return}
  if(a==='pspot'){writeSeat(actingUid(),{place:{g:st.gid,k:st.place.i,st:st.tour?st.tour.i:0,rid:ui.placeRider,sq:+b.dataset.s,lane:+b.dataset.l}});ui.placeRider=null;render();return}
  if(a==='prider'){ui.placeRider=b.dataset.id;render();return}
  if(a==='reveal'){ui.reveal=b.dataset.uid;render();return}
