@@ -28,6 +28,11 @@ header .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:
 #action{order:2;width:100%;max-width:1100px;margin:0 auto;padding:18px max(3vw,12px) 0;scroll-margin-top:8px}#action:empty{display:none}
 #modal .mbg{position:fixed;inset:0;background:rgba(30,18,8,.6);z-index:60}#modal .mbox{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;display:grid;gap:10px}#modal .mbox p{margin:0}
 .specs.ro .spec{cursor:default}.spec.gone{opacity:.45}.big2{font:400 22px "Lilita One",sans-serif}.opt{display:inline-flex;padding:4px 12px;border-radius:99px;background:#e4f3d2;font-weight:800;font-size:14px}
+.home{display:grid;gap:18px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"top go" "info go";align-items:start}.h-top{grid-area:top}.h-info{grid-area:info}.h-go{grid-area:go}
+@media(max-width:760px){.home{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "go" "info"}}
+.lead{font-size:20px;font-weight:700;line-height:1.35;margin:8px 0 0}
+.modes{display:grid;gap:12px}.mode{display:grid;gap:4px;text-align:left;padding:16px 18px;border-radius:14px;border:2px solid #b89a63;background:#fffaf0;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 #a2814a;font:inherit}
+.mode b{font:400 24px "Lilita One",sans-serif;color:var(--red)}.mode span{font-size:15px;color:var(--mute)}.mode:active{transform:translateY(3px);box-shadow:0 1px 0 #a2814a}.mode:hover{border-color:var(--red)}
 body.screenlobby main{order:0}body.screenlobby #boardWrap{order:3}body.phone #boardWrap{display:none!important}body.phone.showboard #boardWrap{display:block!important}
 body.screen .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,27vw);align-items:start}
 body.screen #boardWrap{grid-column:1;grid-row:1/span 4;padding:16px 10px 10px 16px}body.screen #board{max-width:none}
@@ -493,7 +498,7 @@ function subscribe(){unsub.forEach(f=>f());unsub=[];const W8='La partie ne répo
  unsub.push(db.collection('games/'+code+'/seats').onSnapshot(q=>{const m={};q.docs.forEach(d=>{if(d.exists)m[d.id]=clone(d.data())});seats=m;if(isHost())hostTick();render()},handleErr))}
 function leave(){unsub.forEach(f=>f());unsub=[];if(mode==='online'&&st&&st.phase==='lobby'&&!isHost()){const u=me.uid,c=code;enqueue(()=>db.doc('games/'+c+'/seats/'+u).delete())}
  stopAnim();mode=null;code=null;st=null;seats={};ui.pick=null;ui.reveal=null;B.init=false;B.anim=null;updateBoard();render()}
-function startLocal(){mode='local';code=null;st=newLobby('local');seats={};if(me.name)seats.L1={name:me.name,t:1};lsN=1;updateBoard();render()}
+function startLocal(){mode='local';code=null;st=newLobby('local');seats={};seats.L1={name:me.name||'Moi',t:1};lsN=1;updateBoard();render()}
 function saveName(){const v=($('#name')&&$('#name').value||me.name).trim().slice(0,24);if(!v){ui.err="Choisis d'abord un nom de coureur.";render();return false}me.name=v;try{localStorage.setItem('fr_name',v)}catch(e){}ui.err='';return true}
 
 /* ---------- plateau illustré ---------- */
@@ -747,27 +752,48 @@ function renderModal(){const M=$('#modal');if(!ui.modal){if(M.innerHTML)M.innerH
 function renderMeta(){const m=$('#meta');if(!mode){m.innerHTML='';return}
  m.innerHTML=(mode==='online'?`<span class="pill">Partie ${esc(code)}</span>`:'<span class="pill">Écran partagé</span>')+(st&&st.tour?`<span class="pill">Étape ${st.tour.i+1}/${st.tour.n}</span>`:'')+(st&&st.round&&(st.phase==='race'||st.phase==='end')?`<span class="pill">Tour ${st.round}</span>`:'')+(isHost()&&mode==='online'?'<span class="pill">Hôte</span>':'')+(isScreen()?'<button class="btn sm" data-act="fs">Plein écran</button>':'')+(isPhone()&&st.phase!=='lobby'?`<button class="btn sm" data-act="showboard">${ui.showBoard?'Masquer le plateau':'Voir le plateau'}</button>`:'')+`<button class="btn sm" data-act="leave">Quitter</button>`}
 
-function heroArt(){const T={s:'.....'+'.'.repeat(6)+'^^^^vvv'+'.'.repeat(8)+'##'+'.'.repeat(6),S:5,F:34};const g=geom(T,520);
- const riders=[[13,0,'#d6332b','R'],[12,1,'#2c64c2','S'],[11,0,'#14b07a','R'],[16,0,'#1e2024','S'],[9,1,'#ff6db3','R']];
- const L=g.q*.62,w=g.lw*.86;const rr=riders.map(([s,l,c,t])=>{const p=g.at(s,l);return`<g transform="translate(${f1(p.x)} ${f1(p.y)})"><g transform="rotate(${f1(p.a)})"><ellipse cx="2.5" cy="3" rx="${f1(L*.52)}" ry="${f1(w*.52)}" fill="rgba(0,0,0,.35)"/><rect x="${f1(-L/2)}" y="-1.4" width="${f1(L)}" height="2.8" rx="1.4" fill="#151515"/><ellipse cx="${f1(-L*.1)}" rx="${f1(L*.27)}" ry="${f1(w*.47)}" fill="${c}" stroke="rgba(0,0,0,.5)"/><circle cx="${f1(L*.17)}" r="${f1(w*.27)}" fill="${t==='S'?'#1d1d1d':'#fafafa'}"/></g></g>`}).join('');
- return`<svg viewBox="0 0 520 ${Math.min(g.H,230)}" width="100%" style="display:block" aria-hidden="true">${drawStatic(T,g)}${rr}</svg>`}
-function homeHTML(){const online=!!db;
- return`<div class="hero"><div class="card"><div class="heroArt">${heroArt()}</div><h1>La course commence ici</h1><p>Chaque joueur dirige un rouleur et un sprinteur. À chaque tour, tu pioches 4 cartes d'énergie par coureur et tu en joues une en secret. Profite de l'aspiration, évite de mener trop longtemps, et garde des forces pour le sprint.</p>
- <details><summary>Les règles en bref</summary><ul class="small">
- <li><b>Énergie :</b> choisis un coureur, pioche 4 cartes, joues-en une, les 3 autres vont dans ta défausse. Puis l'autre coureur.</li>
+function heroArt(){
+ const rider=(x,y,sc,col,helm,armUp,num)=>{const k=sc;const P=(a,b)=>`${f1(x+a*k)},${f1(y+b*k)}`;const L=(a,b,c,d,w,cl)=>`<line x1="${f1(x+a*k)}" y1="${f1(y+b*k)}" x2="${f1(x+c*k)}" y2="${f1(y+d*k)}" stroke="${cl}" stroke-width="${f1(w*k)}" stroke-linecap="round"/>`;
+  const wheel=(a)=>`<circle cx="${f1(x+a*k)}" cy="${f1(y-21*k)}" r="${f1(20*k)}" fill="rgba(255,255,255,.18)" stroke="#1d1d1d" stroke-width="${f1(4.5*k)}"/><circle cx="${f1(x+a*k)}" cy="${f1(y-21*k)}" r="${f1(3*k)}" fill="#1d1d1d"/>`;
+  return`<g><ellipse cx="${f1(x+28*k)}" cy="${f1(y+2*k)}" rx="${f1(46*k)}" ry="${f1(5*k)}" fill="rgba(0,0,0,.22)"/>${wheel(0)}${wheel(56)}
+  ${L(0,-21,26,-20,3.5,'#2b2b2b')}${L(26,-20,19,-50,3.5,'#2b2b2b')}${L(19,-50,0,-21,3.5,'#2b2b2b')}${L(26,-20,51,-46,3.5,'#2b2b2b')}${L(19,-50,51,-50,3.5,'#2b2b2b')}${L(51,-46,56,-21,3.5,'#2b2b2b')}${L(51,-50,58,-52,3.5,'#2b2b2b')}${L(58,-52,60,-45,3.5,'#2b2b2b')}
+  ${L(19,-56,25,-38,8,'#1f1f1f')}${L(25,-38,21,-22,6,'#f0c18c')}${L(19,-56,37,-42,8,'#1f1f1f')}${L(37,-42,31,-14,6,'#f0c18c')}
+  ${L(19,-58,44,-74,15,col)}${armUp?L(44,-74,46,-104,6,col)+`<circle cx="${f1(x+46*k)}" cy="${f1(y-107*k)}" r="${f1(4.5*k)}" fill="#f0c18c"/>`:L(44,-74,58,-54,6,col)}
+  <circle cx="${f1(x+53*k)}" cy="${f1(y-81*k)}" r="${f1(8*k)}" fill="#f0c18c"/><path d="M${P(44,-82)} Q${P(52,-95)} ${P(63,-84)} Z" fill="${helm}"/>
+  ${num?`<circle cx="${f1(x+30*k)}" cy="${f1(y-66*k)}" r="${f1(6*k)}" fill="#fff"/><text x="${f1(x+30*k)}" y="${f1(y-63*k)}" text-anchor="middle" font-size="${f1(8*k)}" font-weight="800" font-family="Nunito,sans-serif" fill="#222">${num}</text>`:''}</g>`};
+ let crowd='';const cc=['#d6332b','#2c64c2','#f2c230','#fff','#2f8a4a','#ff7ab8','#ffa53b'];for(let i=0;i<60;i++){const x=6+i*8.8,y=150+((i*7)%5);crowd+=`<rect x="${x-3.5}" y="${y+5}" width="7" height="12" rx="3" fill="${cc[(i*5)%7]}"/><circle cx="${x}" cy="${y}" r="4" fill="#f0c18c"/>`+(i%9===3?`<line x1="${x+3}" y1="${y+6}" x2="${x+8}" y2="${y-10}" stroke="#f0c18c" stroke-width="2.4" stroke-linecap="round"/><path d="M${x+8} ${y-10} l9 -3 -9 -4z" fill="#d6332b"/>`:'');}
+ let chk='';for(let r=0;r<4;r++)for(let c=0;c<4;c++)if((r+c)%2)chk+=`<rect x="${300+c*7-r*3}" y="${204+r*7}" width="7" height="7" fill="#1d1d1d"/>`;
+ let ban='';for(let i=0;i<20;i++)ban+=`<rect x="${206+i*11}" y="44" width="11" height="8" fill="${i%2?'#1d1d1d':'#fff'}"/>`;
+ return`<svg viewBox="0 0 520 250" width="100%" style="display:block" role="img" aria-label="Un cycliste lève le bras en passant la ligne d'arrivée">
+ <defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd58a"/><stop offset="1" stop-color="#ffefc9"/></linearGradient></defs>
+ <rect width="520" height="250" fill="url(#hsky)"/><circle cx="420" cy="70" r="34" fill="#fff3d6" opacity=".9"/>
+ <path d="M0 150 Q80 104 170 132 T340 120 T520 128 V170 H0Z" fill="#8cb86a"/><path d="M0 162 Q120 132 240 150 T520 146 V180 H0Z" fill="#6fa24f"/>
+ ${crowd}<rect x="0" y="166" width="520" height="16" fill="#fff"/><rect x="0" y="170" width="520" height="7" fill="#d6332b"/>
+ <rect x="0" y="182" width="520" height="68" fill="#4b4f55"/><rect x="0" y="182" width="520" height="4" fill="#e3dccb"/><rect x="0" y="232" width="520" height="3" fill="#fff" opacity=".5"/>${chk}
+ <rect x="196" y="20" width="10" height="164" fill="#3b2312"/><rect x="426" y="20" width="10" height="164" fill="#3b2312"/><rect x="196" y="14" width="240" height="32" rx="6" fill="#d6332b"/><text x="316" y="38" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="22" fill="#fff" letter-spacing="2">ARRIVÉE</text>${ban}
+ <path d="M16 194 h40 M28 206 h52 M10 218 h36" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+ ${rider(86,228,.9,'#2c64c2','#fafafa',false,'S')}${rider(152,236,1,'#14b07a','#1d1d1d',false,'R')}${rider(300,232,1.12,'#d6332b','#1d1d1d',true,'S')}</svg>`}
+function homeHTML(){const online=!!db;const multi=ui.homeMode==='multi';
+ const rules=`<details><summary>Les règles en bref</summary><ul class="small">
+ <li><b>Énergie :</b> choisis un coureur, pioche 4 cartes, joues-en une, les 3 autres retournent dans son paquet. Puis l'autre coureur.</li>
  <li><b>Mouvement :</b> on avance du nombre joué, en partant de la tête. Une case a 2 places ; si elle est pleine, tu t'arrêtes juste derrière.</li>
  <li><b>Montée :</b> avec une carte au-dessus de 5, tu t'arrêtes au pied de la côte (ou tu avances de 5 si le pied est plus proche). Déjà dans la montée : 5 au maximum. <b>Descente :</b> si tu y commences, ta carte vaut au moins 5.</li>
  <li><b>Ravitaillement :</b> 3 files ; si tu en pars, ta carte vaut au moins 4 et tu te débarrasses de 2 cartes Fatigue.</li>
  <li><b>Aspiration :</b> un groupe séparé d'une seule case vide du groupe devant avance d'une case (pas en montée ni sur les pavés).</li>
  <li><b>Fatigue :</b> chaque coureur sans personne juste devant prend une carte Fatigue (valeur 2).</li>
- <li><b>Arrivée :</b> à la fin du tour où quelqu'un passe la ligne, celui qui est allé le plus loin gagne.</li></ul></details>
- <div class="row" style="margin-top:10px"><button class="btn red" data-act="tuto">Comment jouer (vidéo)</button><button class="btn" data-act="deck">Découvrir le deck de base</button></div></div>
- <div class="card grid"><h2>Entrer dans la course</h2><label for="name"><b>Ton nom</b></label><input id="name" type="text" maxlength="24" value="${esc(me.name)}" placeholder="Ex. Bernard" autocomplete="nickname">
- ${online?`<button class="btn red" data-act="create">Créer une partie en ligne</button>
- <button class="btn" data-act="screen">Partie sur grand écran (plateau pour tous, téléphones pour jouer)</button>
- <div class="row" style="flex-wrap:nowrap"><input id="jc" type="text" maxlength="4" placeholder="Code" value="${esc(ui.joinCode)}" style="text-transform:uppercase;letter-spacing:4px;font-weight:800"><button class="btn" data-act="join">Rejoindre</button></div>`
- :`<p class="small mute">${!ui.dbTried?'Connexion au serveur de parties…':ui.server==='nostore'?"Le serveur de parties n'est pas encore branché : ajoute une base Upstash Redis au projet Vercel, puis redéploie le site.":"Le jeu en ligne n'est pas disponible ici."}</p>`}
- <button class="btn" data-act="local">Jouer sur un seul écran</button></div></div>`}
+ <li><b>Arrivée :</b> à la fin du tour où quelqu'un passe la ligne, celui qui est allé le plus loin gagne.</li></ul></details>`;
+ const nameField=`<label for="name"><b>Ton nom de coureur</b></label><input id="name" type="text" maxlength="24" value="${esc(me.name)}" placeholder="Ex. Bernard" autocomplete="nickname">`;
+ const choose=`<div class="modes"><button class="mode" data-act="solo"><b>Jeu solo</b><span>Toi contre l'ordinateur. Pas de code, pas d'attente : tu règles et tu pars.</span></button>
+ <button class="mode" data-act="multi"><b>Multijoueur</b><span>Avec tes amis, sur un grand écran ou chacun sur son téléphone.</span></button></div>`;
+ const multiBox=online?`<button class="btn sm" data-act="homeback" style="justify-self:start">← Retour</button>
+ <div class="modes"><button class="mode" data-act="screen"><b>Héberger sur un écran</b><span>Le plateau s'affiche en grand sur la télé ou l'ordinateur. Chacun rejoint avec son téléphone grâce au QR code.</span></button>
+ <button class="mode" data-act="create"><b>Créer une partie en ligne</b><span>Chacun joue de son côté, sur son téléphone ou son ordinateur, avec un code à partager.</span></button></div>
+ <div><div class="small mute" style="margin-bottom:6px"><b>Tu as reçu un code ?</b></div><div class="row" style="flex-wrap:nowrap"><input id="jc" type="text" maxlength="4" placeholder="Code" value="${esc(ui.joinCode)}" style="text-transform:uppercase;letter-spacing:4px;font-weight:800"><button class="btn red" data-act="join">Rejoindre</button></div></div>
+ <p class="small mute" style="margin:0">Pour partager un seul appareil, choisis « Jeu solo » puis ajoute des joueurs dans le salon.</p>`
+ :`<button class="btn sm" data-act="homeback" style="justify-self:start">← Retour</button><p class="small mute" style="margin:0">${!ui.dbTried?'Connexion au serveur de parties…':ui.server==='nostore'?"Le serveur de parties n'est pas encore branché : ajoute une base Upstash Redis au projet Vercel, puis redéploie le site.":"Le jeu en ligne n'est pas disponible ici."}</p>`;
+ return`<div class="home"><div class="card h-top"><div class="heroArt">${heroArt()}</div><h1>Flamme Rouge</h1><p class="lead">Le célèbre jeu de plateau de cyclisme. Incarne un rouleur et un sprinteur, et bats-toi pour gagner la course.</p></div>
+ <div class="card h-info"><div class="row" style="margin-bottom:10px"><button class="btn" data-act="tuto">Comment jouer (vidéo)</button><button class="btn" data-act="deck">Découvrir le deck de base</button></div>${rules}</div>
+ <div class="card grid h-go"><h2>${multi?'Jouer à plusieurs':'Entrer dans la course'}</h2>${nameField}${multi?multiBox:choose}</div></div>`}
 
 function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams();
  const takenBy=col=>H.find(s=>s.col===col);
@@ -936,6 +962,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='fs'){try{const d=document.documentElement;const p=document.fullscreenElement?document.exitFullscreen():d.requestFullscreen&&d.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}return}
  if(a==='showboard'){ui.showBoard=!ui.showBoard;render();setTimeout(()=>{B.key='';updateBoard()},50);return}
  if(a==='join'){ui.joinCode=($('#jc')||{}).value||'';return joinOnline()}
+ if(a==='multi'){ui.homeMode='multi';ui.err='';render();return}
+ if(a==='homeback'){ui.homeMode=null;ui.err='';render();return}
+ if(a==='solo'){const v=($('#name')&&$('#name').value||'').trim();if(v){me.name=v.slice(0,24);try{localStorage.setItem('fr_name',me.name)}catch(e){}}ui.err='';startLocal();st.cfg.ai=3;updateBoard();render();return}
  if(a==='local'){const v=($('#name')&&$('#name').value||'').trim();if(v){me.name=v.slice(0,24);try{localStorage.setItem('fr_name',me.name)}catch(e){}}ui.err='';return startLocal()}
  if(a==='leave')return leave();
  if(a==='copy'){navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>{b.textContent='Copié ✓'}).catch(()=>{});return}
@@ -976,7 +1005,7 @@ document.addEventListener('change',e=>{if(!st||!isHost())return;const id=e.targe
  saveState()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.modal){ui.modal=null;render();return}if(e.key!=='Enter')return;if(e.target.id==='jc'){ui.joinCode=e.target.value;joinOnline()}if(e.target.id==='np'){const b=document.querySelector('[data-act=addp]');b&&b.click()}});
 document.addEventListener('input',e=>{if(e.target.id==='jc')ui.joinCode=e.target.value;if(e.target.id==='name')me.name=e.target.value});
-{const h=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h))ui.joinCode=h}
+{const h=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h)){ui.joinCode=h;ui.homeMode='multi'}}
 render();initCaps();
 }
 </script>
