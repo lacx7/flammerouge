@@ -490,7 +490,7 @@ async function initCaps(){const use=window.claude&&window.claude.use;
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 async function createOnline(screen){ui.err='';try{
  let c,ok=false;for(let i=0;i<6&&!ok;i++){c=genCode();const g=await db.doc('games/'+c).get();ok=!g.exists}
- code=c;mode='online';st=newLobby(me.uid);if(screen)st.screen=true;seats={};
+ code=c;mode='online';st=newLobby(me.uid);if(screen)st.screen=true;seats={};if(screen)ui.modal='title';
  await db.doc('games/'+code).set(clone(st));if(!screen){const s=Object.assign(newIdentity(),{t:Date.now()});ui.modal='id';ui.modalUid=me.uid;
  await db.doc('games/'+code+'/seats/'+me.uid).set(s);seats[me.uid]=s}subscribe();updateBoard();render()}catch(e){handleErr(e)}}
 async function joinOnline(){ui.err='';const c=(ui.joinCode||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){ui.err='Le code fait 4 lettres.';render();return}
@@ -505,10 +505,9 @@ function subscribe(){unsub.forEach(f=>f());unsub=[];const W8='La partie ne répo
  unsub.push(db.collection('games/'+code+'/seats').onSnapshot(q=>{const m={};q.docs.forEach(d=>{if(d.exists)m[d.id]=clone(d.data())});seats=m;if(isHost())hostTick();render()},handleErr))}
 function leave(){unsub.forEach(f=>f());unsub=[];if(mode==='online'&&st&&st.phase==='lobby'&&!isHost()){const u=me.uid,c=code;enqueue(()=>db.doc('games/'+c+'/seats/'+u).delete())}
  stopAnim();mode=null;code=null;st=null;seats={};ui.pick=null;ui.reveal=null;B.init=false;B.anim=null;updateBoard();render()}
-function startLocal(){mode='local';code=null;st=newLobby('local');seats={};seats.L1=Object.assign(newIdentity(),{t:1});lsN=1;updateBoard();render()}
+function startLocal(){mode='local';code=null;st=newLobby('local');seats={};seats.L1=Object.assign(newIdentity(),{t:1});lsN=1;ui.modal='id';ui.modalUid='L1';updateBoard();render()}
 function savedId(){try{return JSON.parse(localStorage.getItem('fr_id')||'null')}catch(e){return null}}
-function newIdentity(){const used=Object.values(seats||{});const sv=savedId();if(sv&&sv.team&&!used.some(x=>x.team===sv.team))return{name:sv.name||me.name||'Joueur',team:sv.team,rn:sv.rn,sn:sv.sn};
- const id=randIdentity(new Set(used.map(x=>x.team)),new Set(used.flatMap(x=>[x.rn,x.sn])));return Object.assign({name:me.name||'Joueur'},id)}
+function newIdentity(){const sv=savedId();return{name:(sv&&sv.name)||me.name||'',team:'',rn:'',sn:''}}
 function saveName(){const v=($('#name')&&$('#name').value||me.name).trim().slice(0,24);if(!v){ui.err="Choisis d'abord un nom de coureur.";render();return false}me.name=v;try{localStorage.setItem('fr_name',v)}catch(e){}ui.err='';return true}
 
 /* ---------- plateau illustré ---------- */
@@ -746,12 +745,15 @@ let qrLib=null;function drawQR(){const el=$('#qr');if(!el)return;
 function renderModal(){const M=$('#modal');if(!ui.modal){if(M.innerHTML)M.innerHTML='';return}
  if(ui.modal==='id'){if(M.dataset.k==='id'+ui.modalUid&&M.innerHTML)return}else{if(M.dataset.k===ui.modal&&M.innerHTML)return;M.dataset.k=ui.modal}
  const row=t=>baseDeck(t).map(c=>mc(c,t)).join('');
+ if(ui.modal==='title'){M.innerHTML=`<div class="mbg"></div><div class="mbox card" role="dialog" aria-modal="true"><h2>Nom de la partie</h2>
+ <label class="fl2"><span>Comment s'appelle cette course ?</span><input id="tt" type="text" maxlength="40" value="${esc(st.cfg.title||'')}" placeholder="Ex. Le Tour des copains"></label>
+ <div class="row"><button class="btn" data-act="ttskip">Plus tard</button><button class="btn red" data-act="ttok" style="flex:1">Valider</button></div></div>`;setTimeout(()=>{const n=$('#tt');n&&n.focus()},0);return}
  if(ui.modal==='id'){const sd=seats[ui.modalUid]||{};M.innerHTML=`<div class="mbg" data-act="closem"></div><div class="mbox card" role="dialog" aria-modal="true"><div class="row"><h2 style="flex:1">Ton équipe</h2><button class="btn sm" data-act="closem">Fermer</button></div>
- <p class="small mute">Donne des noms à ton équipe et à tes coureurs, ou laisse le hasard choisir parmi les équipes et les coureurs français des années 1910.</p>
+ ${mode==='online'&&st.host===me.uid&&ui.modalUid===me.uid?`<label class="fl2"><span>Nom de la partie</span><input id="idg" type="text" maxlength="40" value="${esc(st.cfg.title||'')}" placeholder="Ex. Le Tour des copains"></label>`:''}
  <label class="fl2"><span>Ton nom de joueur</span><input id="idn" type="text" maxlength="24" value="${esc(sd.name||'')}" placeholder="Ex. Bernard"></label>
- <label class="fl2"><span>Nom de l'équipe</span><input id="idt" type="text" maxlength="28" value="${esc(sd.team||'')}"></label>
- <label class="fl2"><span>Ton rouleur</span><input id="idr" type="text" maxlength="28" value="${esc(sd.rn||'')}"></label>
- <label class="fl2"><span>Ton sprinteur</span><input id="ids" type="text" maxlength="28" value="${esc(sd.sn||'')}"></label>
+ <label class="fl2"><span>Nom de l'équipe</span><input id="idt" type="text" maxlength="28" value="${esc(sd.team||'')}" placeholder="Ex. Les Mollets d'Acier"></label>
+ <label class="fl2"><span>Ton rouleur</span><input id="idr" type="text" maxlength="28" value="${esc(sd.rn||'')}" placeholder="Nom de ton rouleur"></label>
+ <label class="fl2"><span>Ton sprinteur</span><input id="ids" type="text" maxlength="28" value="${esc(sd.sn||'')}" placeholder="Nom de ton sprinteur"></label>
  <div class="row"><button class="btn" data-act="idrand">Aléatoire</button><button class="btn red" data-act="idok" style="flex:1">Valider</button></div></div>`;M.dataset.k='id'+ui.modalUid;return}
  const body=ui.modal==='deck'?`<div class="row"><h2 style="flex:1">Les decks de base</h2><button class="btn sm" data-act="closem">Fermer</button></div>
  <p>Chaque joueur dirige deux coureurs, et chaque coureur a son propre paquet de 15 cartes d'énergie. À chaque tour, tu pioches 4 cartes pour un coureur et tu en joues une : il avance d'autant de cases. La carte jouée est retirée de son paquet, les 3 autres y retournent.</p>
@@ -987,7 +989,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='leave')return leave();
  if(a==='copy'){navigator.clipboard&&navigator.clipboard.writeText(code).then(()=>{b.textContent='Copié ✓'}).catch(()=>{});return}
  if(a==='col')return writeSeat(b.dataset.uid,{col:b.dataset.col});
- if(a==='addp'){const v=($('#np').value||'').trim().slice(0,24);if(!v||seatList().length>=6)return;lsN++;const u=new Set(Object.values(seats).map(x=>x.team)),ur=new Set(Object.values(seats).flatMap(x=>[x.rn,x.sn]));seats['L'+lsN]=Object.assign({name:v,t:lsN},randIdentity(u,ur));render();setTimeout(()=>{const n=$('#np');n&&n.focus()},0);return}
+ if(a==='addp'){const v=($('#np').value||'').trim().slice(0,24);if(!v||seatList().length>=6)return;lsN++;const u=new Set(Object.values(seats).map(x=>x.team)),ur=new Set(Object.values(seats).flatMap(x=>[x.rn,x.sn]));seats['L'+lsN]={name:v,t:lsN,team:'',rn:'',sn:''};ui.modal='id';ui.modalUid='L'+lsN;render();return}
  if(a==='rmp'){delete seats[b.dataset.uid];render();return}
  if(a==='start'){b.disabled=true;loadBrain().finally(()=>{startGame();saveState()});return}
  if(a==='dsel'){ui.draftSel[b.dataset.t]=b.dataset.k;render();return}
@@ -1010,7 +1012,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='stv'){ui.stView=+b.dataset.i;render();return}
  if(a==='ident'){ui.modal='id';ui.modalUid=b.dataset.uid;render();return}
  if(a==='idrand'){const others=Object.entries(seats).filter(([u])=>u!==ui.modalUid).map(([,x])=>x);const id=randIdentity(new Set(others.map(x=>x.team)),new Set(others.flatMap(x=>[x.rn,x.sn])));$('#idt').value=id.team;$('#idr').value=id.rn;$('#ids').value=id.sn;return}
- if(a==='idok'){const sd=seats[ui.modalUid]||{};const v={name:cleanName($('#idn').value,24)||sd.name||'Joueur',team:cleanName($('#idt').value)||sd.team,rn:cleanName($('#idr').value)||sd.rn,sn:cleanName($('#ids').value)||sd.sn};
+ if(a==='ttok'||a==='ttskip'){if(a==='ttok')st.cfg.title=cleanName($('#tt').value,40);ui.modal=null;saveState();render();return}
+ if(a==='idok'){if($('#idg')){st.cfg.title=cleanName($('#idg').value,40);saveState()}const sd=seats[ui.modalUid]||{};const v={name:cleanName($('#idn').value,24)||sd.name||'Joueur',team:cleanName($('#idt').value)||sd.team,rn:cleanName($('#idr').value)||sd.rn,sn:cleanName($('#ids').value)||sd.sn};
   if(mode==='online'||ui.modalUid==='L1'){me.name=v.name;try{localStorage.setItem('fr_name',v.name);localStorage.setItem('fr_id',JSON.stringify(v))}catch(e){}}
   ui.modal=null;writeSeat(ui.modalUid,v);return}
  if(a==='deck'||a==='tuto'||a==='tourrules'){ui.modal=a;render();return}
@@ -1026,7 +1029,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('change',e=>{if(!st||!isHost())return;const id=e.target.id;const c=st.cfg;
  if(id==='fmt')c.tour=e.target.value==='tour';else if(id==='preset'){const p=TOUR_PRESETS.find(x=>x.id===e.target.value);if(!p)return;c.stages=p.st.slice()}else if(id==='addst'){if(!e.target.value)return;c.stages=c.stages.concat([e.target.value]).slice(0,21)}else if(id==='rest')c.rest=e.target.checked;else if(id==='ai')c.ai=+e.target.value;else if(id==='gtitle')c.title=cleanName(e.target.value,40);else if(id==='brk')c.breakaway=e.target.checked;else if(id==='trk')c.track=e.target.value;else if(id==='cust')c.custom=e.target.value.slice(0,200);else if(id==='specs')c.specs=e.target.checked;else if(id==='pel')c.peloton=e.target.checked;else if(id==='mus')c.muscle=+e.target.value;else return;
  saveState()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.modal){ui.modal=null;render();return}if(e.key!=='Enter')return;if(e.target.id==='jc'){ui.joinCode=e.target.value;joinOnline()}if(e.target.id==='np'){const b=document.querySelector('[data-act=addp]');b&&b.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.modal){ui.modal=null;render();return}if(e.key!=='Enter')return;if(e.target.id==='jc'){ui.joinCode=e.target.value;joinOnline()}if(e.target.id==='tt'){const b=document.querySelector('[data-act=ttok]');b&&b.click()}if(e.target.id==='np'){const b=document.querySelector('[data-act=addp]');b&&b.click()}});
 document.addEventListener('input',e=>{if(e.target.id==='jc')ui.joinCode=e.target.value;if(e.target.id==='name')me.name=e.target.value});
 {const h=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z]{4}$/.test(h)){ui.joinCode=h;ui.homeMode='multi'}}
 render();initCaps();
