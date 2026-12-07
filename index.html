@@ -38,7 +38,7 @@ header .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:
 body.screenlobby main{order:0}body.screenlobby #boardWrap{order:3}body.phone #boardWrap{display:none!important}body.phone.showboard #boardWrap{display:block!important}
 body.screen .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,27vw);align-items:start}
 body.screen #boardWrap{grid-column:1;grid-row:1/span 4;padding:16px 10px 10px 16px}body.screen #board{max-width:none}
-body.screen.nob main{grid-column:1/span 2}body.screen #action{display:none}body.screen main{grid-column:2;grid-row:1;max-width:none;width:100%;padding:16px 16px 30px 6px}body.screen footer{grid-column:2}
+#svTop{display:none;max-width:1240px;margin:0 auto}body.nob #svTop{display:block}body.nob #board{display:none}body.nob #svTop .svb svg{max-height:72vh}body.screen #action{display:none}body.screen main{grid-column:2;grid-row:1;max-width:none;width:100%;padding:16px 16px 30px 6px}body.screen footer{grid-column:2}
 body.screen main .g2{grid-template-columns:minmax(0,1fr)}body.screen #tick{font-size:20px;bottom:24px;max-width:min(92%,900px);padding:12px 12px 12px 20px}
 .joinbig{text-align:center;display:grid;gap:6px;justify-items:center}.joinbig .url{font:400 22px "Lilita One",sans-serif;word-break:break-all}.code.big{font-size:clamp(60px,9vw,110px);letter-spacing:12px}
 #qr{background:#fff;padding:10px;border-radius:12px;box-shadow:0 3px 0 #c8ad7a}#qr img,#qr canvas{display:block;width:170px;height:170px}
@@ -139,7 +139,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 max(3vw,12px) 30px;color:#f3dfbb
   <div class="meta" id="meta"></div>
 </header>
 <div class="app"><section id="action" aria-live="polite"></section>
-<section id="boardWrap"><div id="tick" role="status"><span id="tickT"></span><button class="btn sm" id="spd" data-act="speed" title="Vitesse de l'animation">×2</button><button class="btn sm" data-act="skip">Passer</button></div><div id="board"></div>
+<section id="boardWrap"><div id="tick" role="status"><span id="tickT"></span><button class="btn sm" id="spd" data-act="speed" title="Vitesse de l'animation">×2</button><button class="btn sm" data-act="skip">Passer</button></div><div id="svTop" class="card"></div><div id="board"></div>
   <div class="legend"><span><i style="background:#4b4f55"></i>Plat</span><span><i style="background:#b8473b"></i>Montée : arrêt au pied, puis 5 max</span><span><i style="background:#3b78b5"></i>Descente : min 5</span><span><i style="background:#8b6a44"></i>Pavés : 1 file, pas d'aspiration</span><span><i style="background:#d9a21f"></i>Ravitaillement : 3 files, min 4, −2 fatigue</span></div>
 </section>
 <main id="panel"><p style="color:#fbe9c8">Chargement…</p></main>
@@ -623,7 +623,7 @@ function buildRiders(){const g=B.geo,L=g.q*.62,w=g.lw*.86;const ids=Object.keys(
 function setRider(id,s,l){const e=document.getElementById('r-'+id);if(!e||!B.geo)return;A.cur[id]=[s,l];if(s<0){e.style.display='none';return}e.style.display='';
  const p=B.geo.at(s,l);e.setAttribute('transform',`translate(${f1(p.x)} ${f1(p.y)})`);const dn=A.busy?A.down.has(id):!!(st&&st.riders&&st.riders[id]&&st.riders[id].cr);e.querySelector('.bk').setAttribute('transform',`rotate(${f1(p.a+(dn?78:0))})`);e.querySelector('.crx').style.display=dn?'':'none'}
 function applyFinal(){if(!st||!st.riders)return;for(const id in st.riders)setRider(id,st.riders[id].sq,st.riders[id].lane)}
-function updateBoard(){const wrap=$('#boardWrap'),el=$('#board');const T=st&&mode&&st.phase!=='draft'?trk():null;
+function updateBoard(){const wrap=$('#boardWrap'),el=$('#board');if(st&&mode&&st.phase==='draft'&&!isPhone()){wrap.classList.add('on');const k='sv'+(ui.svI||0)+'|'+stageIds().join(',');if(B.svk!==k){B.svk=k;$('#svTop').innerHTML=`<h2>${st.cfg.tour?'Découvrir les étapes':'Le parcours'}</h2>${stagesView()}`}B.key='';return}B.svk='';const T=st&&mode&&st.phase!=='draft'?trk():null;
  if(!T){wrap.classList.remove('on');el.innerHTML='';B.key='';B.ridKey='';return}
  wrap.classList.add('on');const W=Math.round(el.clientWidth||Math.min(1240,innerWidth-34));
  const key=T.s+'|'+T.S+'|'+W;
@@ -734,7 +734,7 @@ function render(){const P=$('#panel');renderMeta();renderModal();const err=ui.er
  else if(ph==='lobby')h=lobbyHTML();else if(ph==='draft')h=draftHTML();else if(ph==='place')h=placeHTML();else if(ph==='race')h=raceHTML();else if(ph==='bid')h=A.busy?raceHTML():bidHTML();else if(ph==='end')h=A.busy?raceHTML():endHTML();else if(ph==='stage')h=A.busy?raceHTML():stageHTML();else if(ph==='tourEnd')h=tourEndHTML();
  let act='';if(h&&typeof h==='object'){act=h.act;h=h.rest}
  $('#action').innerHTML=act;P.innerHTML=err+h;drawQR();
- fitTray();const ak=act&&!A.busy&&/data-act="(cur|card|play|bcur|bcard|bplay|reveal|dsel|dok|prider)"/.test(act)?[ph,st.tour?st.tour.i:0,st.round,st.bid?st.bid.r:0,st.place?st.place.i:0,st.draft?st.draft.i:0,ui.reveal||''].join(':'):null;
+ if(ph==='draft'&&ui.lastPh!=='draft'&&!isPhone())scrollTo(0,0);ui.lastPh=ph;fitTray();const ak=act&&!A.busy&&!(ph==='draft'&&!isPhone())&&/data-act="(cur|card|play|bcur|bcard|bplay|reveal|dsel|dok|prider)"/.test(act)?[ph,st.tour?st.tour.i:0,st.round,st.bid?st.bid.r:0,st.place?st.place.i:0,st.draft?st.draft.i:0,ui.reveal||''].join(':'):null;
  if(ak&&ak!==ui.lastAk&&innerWidth<=700&&ph!=='place'){requestAnimationFrame(()=>$('#action').scrollIntoView({block:'start',behavior:'auto'}))}ui.lastAk=ak;
  $('#foot').innerHTML=mode==='online'&&st&&!isHost()&&ph!=='lobby'?(ui.confirmHost?`L'hôte calcule chaque tour. S'il a quitté, tu peux prendre sa place. <button class="btn sm red" data-act="takehost">Oui, je deviens l'hôte</button> <button class="btn sm" data-act="nohost">Annuler</button>`:`La partie est bloquée ? <button class="btn sm" data-act="askhost">Reprendre le rôle d'hôte</button>`):'';
  drawSpots()}
@@ -869,7 +869,7 @@ function stagesView(){const ids=stageIds(),n=ids.length;let k=ui.svI||0;if(k>=n)
  <div class="svb">${P.svg}</div><p class="small mute" style="margin:0;text-align:center">${tags}</p>
  ${tour&&n>1?`<div class="tabs" style="justify-content:center">${ids.map((x,j)=>`<button class="dot ${j===k?'on':''}" data-act="svg" data-i="${j}" aria-label="Étape ${j+1}">${j+1}</button>`).join('')}</div>`:''}</div>`}
 function stagesCard(){return`<div class="card grid"><h2>${st.cfg.tour?'Découvrir les étapes':'Le parcours'}</h2>${stagesView()}</div>`}
-function draftHTML(){return{act:draftInner(),rest:stagesCard()}}
+function draftHTML(){return{act:draftInner(),rest:isPhone()?stagesCard():''}}
 function draftInner(){const d=st.draft;d.done=d.done||{};const ti=d.sim?st.teams.findIndex(t=>t.k==='h'&&t.uid===me.uid):d.order[d.i],tm=ti>=0?st.teams[ti]:null;const s=tm&&seats[tm.uid];const sent=!!(s&&s.draft&&s.draft.g===st.gid&&s.draft.k===(d.sim?'s':d.i));const mine=!!tm&&tm.uid===actingUid()&&!d.done[ti]&&!sent;
  const waitN=d.order.filter(t=>!d.done[t]).map(t=>esc(tName(t)));
  const col=(t,right,ro)=>`<div class="specs ${right?'right':''} ${ro?'ro':''}"><h3>${ro?(t==='R'?'Les rouleurs':'Les sprinteurs'):t==='R'?'Ton rouleur':'Ton sprinteur'}</h3>
@@ -917,7 +917,7 @@ function screenHTML(){const ph=st.phase;const hum=st.teams.map((t,i)=>t.k==='h'?
  const L=st.last;
  const last=L&&!A.busy?(L.kind==='bk'?`<div class="card"><h3>Échappée</h3><ul class="rk" style="margin-top:8px">${L.bk.ord.map(ti=>{const id=L.bk.rid[ti];return`<li style="grid-template-columns:auto 30px minmax(0,1fr) auto"><span class="num">${mini(L.bk.c1[ti],id)} ${mini(L.bk.c2[ti],id)}</span>${av(tCol(ti))}<span>${esc(tName(ti))}</span><span class="num"><b>${cv(L.bk.c1[ti])+cv(L.bk.c2[ti])}</b></span></li>`}).join('')}</ul></div>`
   :`<div class="card"><div class="resolve"><h3 style="flex:1">Tour ${L.round}</h3><button class="btn sm" data-act="replay">Revoir</button></div><ul class="rk" style="margin-top:8px">${Object.keys(L.shown).sort((a,b)=>L.fin[b][0]-L.fin[a][0]).map(id=>{const ti=rid2team(id);return`<li><span>${mini(L.shown[id],id)}</span>${av(tCol(ti))}<span>${esc(tName(ti))} <span class="mute small">${rLabel(id)}</span></span><span class="small num">+${L.fin[id][0]-L.from[id][0]}${L.ex.includes(id)?' · <b>fatigue</b>':''}</span></li>`}).join('')}</ul></div>`):'';
- return`<div class="grid"><div class="card grid"><h2>${esc(title)}</h2><p class="mute" style="margin:0">${ph==='draft'?'Chacun choisit sur son téléphone…':A.busy?'Regardez le plateau !':wait.length?'Tout le monde joue sur son téléphone…':'Calcul du tour…'}</p><div class="pbar" style="margin:0">${chips}</div></div>${ph==='draft'?stagesCard():''}
+ return`<div class="grid"><div class="card grid"><h2>${esc(title)}</h2><p class="mute" style="margin:0">${ph==='draft'?'Chacun choisit sur son téléphone…':A.busy?'Regardez le plateau !':wait.length?'Tout le monde joue sur son téléphone…':'Calcul du tour…'}</p><div class="pbar" style="margin:0">${chips}</div></div>
  ${ph==='draft'?'':`<div class="card"><h3>Classement</h3>${rankList()}</div>`}${last}</div>`}
 function bidHTML(){const uid=actingUid(),B=st.bid;const hum=st.teams.map((t,i)=>t.k==='h'?i:-1).filter(i=>i>=0);
  const pbar=`<div class="pbar">${st.teams.map((t,ti)=>!isPl(t)?'':`<span class="pchip ${bidOk(ti)?'ok':''}">${av(tCol(ti))}${esc(t.name)} <small>${t.k==='a'?aiTag(t):bidOk(ti)?'a misé ✓':'réfléchit…'}</small></span>`).join('')}</div>`;
@@ -1007,7 +1007,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='rmp'){delete seats[b.dataset.uid];render();return}
  if(a==='start'){b.disabled=true;loadBrain().finally(()=>{startGame();saveState()});return}
  if(a==='stages'){ui.svI=0;ui.modal='stages';render();return}
- if(a==='svp'||a==='svn'||a==='svg'){ui.svI=a==='svg'?+b.dataset.i:Math.max(0,(ui.svI||0)+(a==='svn'?1:-1));render();return}
+ if(a==='svp'||a==='svn'||a==='svg'){ui.svI=a==='svg'?+b.dataset.i:Math.max(0,(ui.svI||0)+(a==='svn'?1:-1));render();updateBoard();return}
  if(a==='dsel'){ui.draftSel[b.dataset.t]=b.dataset.k;render();return}
  if(a==='dok'){writeSeat(actingUid(),{draft:{g:st.gid,k:st.draft.sim?'s':st.draft.i,R:ui.draftSel.R,S:ui.draftSel.S}});ui.draftSel={R:'',S:''};render();return}
  if(a==='pspot'){writeSeat(actingUid(),{place:{g:st.gid,k:st.place.i,st:st.tour?st.tour.i:0,rid:ui.placeRider,sq:+b.dataset.s,lane:+b.dataset.l}});ui.placeRider=null;render();return}
