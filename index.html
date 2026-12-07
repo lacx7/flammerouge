@@ -131,6 +131,46 @@ details summary{cursor:pointer;font-weight:800;min-height:32px}
 footer{max-width:1100px;margin:0 auto;padding:0 max(3vw,12px) 30px;color:#f3dfbb;font-size:14px}
 .resolve{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 @media(max-width:600px){.hc .top{font-size:10px;letter-spacing:0}.hc{width:74px;height:110px}.hc b{font-size:42px;top:28px}.hc .bike{width:36px}h2{font-size:24px}#tick{bottom:10px;font-size:13px;width:calc(100% - 16px);max-width:none}}
+#podium{position:fixed;inset:0;z-index:80;display:none;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#5a3a20 0%,#2a170a 60%,#140a04 100%);animation:pdIn .5s ease both}
+#podium.on{display:block}
+@keyframes pdIn{from{opacity:0}to{opacity:1}}
+#podium .pdTitle{position:absolute;top:5vh;left:0;right:0;text-align:center;color:#ffe9b0;font:400 clamp(30px,6vw,64px) "Lilita One",sans-serif;text-shadow:0 4px 0 #8f1f18,0 10px 24px rgba(0,0,0,.5);animation:pdDrop .7s cubic-bezier(.2,1.4,.4,1) .2s both}
+#podium .pdSub{position:absolute;top:calc(5vh + clamp(40px,7.5vw,80px));left:0;right:0;text-align:center;color:#e9cf98;font:800 clamp(14px,2vw,20px) Nunito,sans-serif;animation:pdFade .6s ease .6s both}
+#podium .spot{position:absolute;bottom:0;width:34vw;height:100vh;background:linear-gradient(to bottom,rgba(255,236,170,.0),rgba(255,236,170,.16));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);opacity:0}
+#podium .stage{position:absolute;left:50%;bottom:0;transform:translateX(-50%);display:flex;align-items:flex-end;gap:clamp(6px,1.2vw,16px);width:min(980px,96vw)}
+#podium .col{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0}
+#podium .who{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:12px;opacity:0;text-align:center;padding:0 4px;max-width:100%}
+#podium .jr{width:clamp(56px,9vw,110px);height:clamp(56px,9vw,110px);filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+#podium .jr svg{width:100%;height:100%}
+#podium .nm{color:#fff6dc;font:400 clamp(18px,2.8vw,34px)/1.05 "Lilita One",sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.4);overflow-wrap:anywhere}
+#podium .pl{color:#e9cf98;font:700 clamp(12px,1.5vw,17px) Nunito,sans-serif}
+#podium .vl{display:inline-block;margin-top:2px;padding:3px 12px;border-radius:99px;background:#ffe9b0;color:#3b2a19;font:800 clamp(12px,1.5vw,16px) Nunito,sans-serif}
+#podium .blk{width:100%;border-radius:14px 14px 0 0;display:flex;justify-content:center;padding-top:14px;transform:translateY(105%);box-shadow:inset 0 -12px 0 rgba(0,0,0,.18),inset 0 6px 0 rgba(255,255,255,.35),0 -4px 20px rgba(0,0,0,.35)}
+#podium .blk b{font:400 clamp(44px,8vw,96px) "Lilita One",sans-serif;color:rgba(255,255,255,.92);text-shadow:0 4px 0 rgba(0,0,0,.25)}
+#podium .p1 .blk{height:38vh;background:linear-gradient(#ffd85a,#e9a72a)}
+#podium .p2 .blk{height:27vh;background:linear-gradient(#e8eef3,#aeb9c2)}
+#podium .p3 .blk{height:19vh;background:linear-gradient(#e7a46a,#b8692f)}
+#podium .p1{flex:1.15}
+@keyframes pdDrop{from{opacity:0;transform:translateY(-60px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes pdFade{from{opacity:0}to{opacity:1}}
+@keyframes pdRise{from{transform:translateY(105%)}to{transform:translateY(0)}}
+@keyframes pdPop{0%{opacity:0;transform:translateY(30px) scale(.6)}70%{opacity:1;transform:translateY(-8px) scale(1.06)}100%{opacity:1;transform:none}}
+@keyframes pdSpot{from{opacity:0}to{opacity:1}}
+@keyframes pdGlow{0%,100%{filter:drop-shadow(0 6px 8px rgba(0,0,0,.45)) drop-shadow(0 0 0 #ffd85a)}50%{filter:drop-shadow(0 6px 8px rgba(0,0,0,.45)) drop-shadow(0 0 22px #ffd85a)}}
+#podium .p3 .blk{animation:pdRise .8s cubic-bezier(.2,1.2,.4,1) 1s both}
+#podium .p3 .who{animation:pdPop .7s ease 1.8s both}
+#podium .p2 .blk{animation:pdRise .8s cubic-bezier(.2,1.2,.4,1) 3.2s both}
+#podium .p2 .who{animation:pdPop .7s ease 4s both}
+#podium .p1 .blk{animation:pdRise 1s cubic-bezier(.2,1.2,.4,1) 5.6s both}
+#podium .p1 .who{animation:pdPop .8s ease 6.6s both}
+#podium .p1 .jr{animation:pdGlow 1.6s ease-in-out 7.4s infinite}
+#podium .s1{left:33vw;animation:pdSpot .8s ease 6.4s both}
+#podium .crown{font-size:clamp(22px,3vw,36px);line-height:1}
+#podium .cf{position:absolute;top:-4vh;width:10px;height:16px;border-radius:2px;opacity:0;animation:pdFall linear both}
+@keyframes pdFall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:1;transform:translateY(112vh) rotate(720deg)}}
+#podium .pdBtns{position:absolute;top:calc(5vh + clamp(70px,11vw,120px));left:0;right:0;display:flex;justify-content:center;gap:10px;animation:pdFade .6s ease 8s both}
+#podium.lite .pdBtns{animation-delay:.2s}
+@media (prefers-reduced-motion:reduce){#podium *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
 <body>
@@ -143,7 +183,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 max(3vw,12px) 30px;color:#f3dfbb
   <div class="legend"><span><i style="background:#4b4f55"></i>Plat</span><span><i style="background:#b8473b"></i>Montée : arrêt au pied, puis 5 max</span><span><i style="background:#3b78b5"></i>Descente : min 5</span><span><i style="background:#8b6a44"></i>Pavés : 1 file, pas d'aspiration</span><span><i style="background:#d9a21f"></i>Ravitaillement : 3 files, min 4, −2 fatigue</span></div>
 </section>
 <main id="panel"><p style="color:#fbe9c8">Chargement…</p></main>
-<footer id="foot"></footer></div><div id="modal"></div>
+<footer id="foot"></footer></div><div id="podium" role="dialog" aria-label="Podium du Tour"></div><div id="modal"></div>
 <script>
 {
 /* ENGINE START */
@@ -733,7 +773,7 @@ function render(){const P=$('#panel');renderMeta();renderModal();const err=ui.er
  if(!st)h='<div class="card"><p class="mute">Connexion à la partie…</p></div>';
  else if(ph==='lobby')h=lobbyHTML();else if(ph==='draft')h=draftHTML();else if(ph==='place')h=placeHTML();else if(ph==='race')h=raceHTML();else if(ph==='bid')h=A.busy?raceHTML():bidHTML();else if(ph==='end')h=A.busy?raceHTML():endHTML();else if(ph==='stage')h=A.busy?raceHTML():stageHTML();else if(ph==='tourEnd')h=tourEndHTML();
  let act='';if(h&&typeof h==='object'){act=h.act;h=h.rest}
- $('#action').innerHTML=act;P.innerHTML=err+h;drawQR();
+ $('#action').innerHTML=act;P.innerHTML=err+h;drawQR();showPodium(ph);
  if(ph==='draft'&&ui.lastPh!=='draft'&&!isPhone())scrollTo(0,0);ui.lastPh=ph;fitTray();const ak=act&&!A.busy&&!(ph==='draft'&&!isPhone())&&/data-act="(cur|card|play|bcur|bcard|bplay|reveal|dsel|dok|prider)"/.test(act)?[ph,st.tour?st.tour.i:0,st.round,st.bid?st.bid.r:0,st.place?st.place.i:0,st.draft?st.draft.i:0,ui.reveal||''].join(':'):null;
  if(ak&&ak!==ui.lastAk&&innerWidth<=700&&ph!=='place'){requestAnimationFrame(()=>$('#action').scrollIntoView({block:'start',behavior:'auto'}))}ui.lastAk=ak;
  $('#foot').innerHTML=mode==='online'&&st&&!isHost()&&ph!=='lobby'?(ui.confirmHost?`L'hôte calcule chaque tour. S'il a quitté, tu peux prendre sa place. <button class="btn sm red" data-act="takehost">Oui, je deviens l'hôte</button> <button class="btn sm" data-act="nohost">Annuler</button>`:`La partie est bloquée ? <button class="btn sm" data-act="askhost">Reprendre le rôle d'hôte</button>`):'';
@@ -955,10 +995,22 @@ function stageHTML(){const TT=st.tour,res=TT.res[TT.res.length-1],J=jerseys(),gc
  ${rest?'<p class="detail small"><b>Jour de repos après cette étape.</b> Les leaders du général, des points et de la montagne gagnent 1 Point du Tour chacun. Tous les autres coureurs se débarrassent encore de la moitié de leur fatigue.</p>':''}
  <div class="row">${isHost()?`<button class="btn red" data-act="next">${last?'Voir le classement final du Tour':'Étape suivante : '+esc(trackName(st.cfg.stages[TT.i+1]))}</button>`:'<span class="mute">L\'hôte lance l\'étape suivante.</span>'}${st.last&&st.last.frames?'<button class="btn" data-act="replay">Revoir le dernier tour</button>':''}</div></div>
  <div class="grid g2"><div class="card"><h3>Classement de l'étape</h3>${stg}</div><div class="card"><h3>Classement général ${jIco('y')}</h3>${gcl}</div>
- <div class="card"><h3>Points du Tour</h3><ol class="rk">${teams.map((ti,i)=>`<li style="grid-template-columns:26px 30px minmax(0,1fr) auto"><span class="n">${i+1}</span>${av(tCol(ti))}<span>${esc(tName(ti))}</span><span class="num"><b>${TT.tp[ti]} PT</b></span></li>`).join('')}</ol>
-  <h3 style="margin-top:14px">Classement par équipes</h3><ol class="rk">${st.teams.map((t,i)=>i).sort((a,b)=>tt[a]-tt[b]).map((ti,i)=>`<li style="grid-template-columns:26px 30px minmax(0,1fr) auto"><span class="n">${i+1}</span>${av(tCol(ti))}<span>${esc(tName(ti))}</span><span class="num small">${fmtT(tt[ti])}</span></li>`).join('')}</ol></div>
- <div class="card"><h3>Classement par points ${jIco('g')}</h3>${cls('sp')}<h3 style="margin-top:14px">Grand prix de la montagne ${jIco('p')}</h3>${cls('mt')}</div>
- ${st.tour.res.length>1?stagesRecap():''}${fat?`<div class="card"><h3>Fatigue pour l'étape suivante</h3><p class="small mute">Chaque coureur rend la moitié de ses cartes Fatigue (arrondi en dessous). Les cartes d'énergie jouées reviennent toutes dans le paquet.</p><ul class="rk">${fat}</ul></div>`:''}</div></div>`}
+ <div class="card"><h3>Classement par points ${jIco('g')}</h3>${cls('sp')}</div><div class="card"><h3>Classement du grimpeur ${jIco('p')}</h3>${cls('mt')}</div>
+ ${stagesRecap()}${false&&fat?`<div class="card"><h3>Fatigue pour l'étape suivante</h3><p class="small mute">Chaque coureur rend la moitié de ses cartes Fatigue (arrondi en dessous). Les cartes d'énergie jouées reviennent toutes dans le paquet.</p><ul class="rk">${fat}</ul></div>`:''}</div></div>`}
+function podiumHTML(o){const e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+ const jr=c=>`<svg viewBox="0 0 20 20"><path d="M6 2 L2 5 L4 9 L6 8 V18 H14 V8 L16 9 L18 5 L14 2 Q10 5 6 2Z" fill="${c}" stroke="rgba(0,0,0,.45)" stroke-width=".8"/></svg>`;
+ const col=(p,x)=>x?`<div class="col p${p}"><div class="who">${p===1?'<div class="crown">🏆</div>':''}<div class="jr">${jr(x.col)}</div><div class="nm">${e(x.name)}</div>${x.sub?`<div class="pl">${e(x.sub)}</div>`:''}${x.val?`<span class="vl">${e(x.val)}</span>`:''}</div><div class="blk"><b>${p}</b></div></div>`:'<div class="col"></div>';
+ const C=['#d6332b','#ffd21f','#2c64c2','#4c8c34','#fff','#e9a72a','#f08aa8'];let cf='';
+ for(let i=0;i<90;i++)cf+=`<i class="cf" style="left:${(Math.random()*100).toFixed(1)}vw;background:${C[i%C.length]};animation-duration:${(2.6+Math.random()*2.4).toFixed(2)}s;animation-delay:${(6.7+Math.random()*2.2).toFixed(2)}s;transform:rotate(${Math.floor(Math.random()*90)}deg)"></i>`;
+ const P=o.podium;
+ return`<div class="spot s1"></div><div class="pdTitle">${e(o.title||'Podium')}</div>${o.sub?`<div class="pdSub">${e(o.sub)}</div>`:''}
+ <div class="stage">${col(2,P[1])}${col(1,P[0])}${col(3,P[2])}</div>${cf}<div class="pdBtns">${o.buttons||''}</div>`}
+
+function showPodium(ph){const el=$('#podium');const want=ph==='tourEnd'&&st&&st.tour&&st.tour.final&&ui.podSeen!==st.gid&&!A.busy;
+ if(!want){if(el.classList.contains('on')){el.classList.remove('on');el.innerHTML=''}return}if(el.classList.contains('on'))return;
+ const TT=st.tour;const pod=TT.final.slice(0,3).map(ti=>({name:tName(ti),sub:st.teams[ti].k==='h'?(st.teams[ti].player&&st.teams[ti].player!==tName(ti)?st.teams[ti].player:''):'Ordinateur',col:tCol(ti),val:TT.tp[ti]+' Points du Tour'}));
+ el.innerHTML=podiumHTML({title:'Podium du Tour',sub:(st.cfg.title?st.cfg.title+' · ':'')+TT.n+' étape'+(TT.n>1?'s':''),podium:pod,buttons:'<button class="btn red" data-act="podclose">Voir les classements</button>'});el.classList.add('on')}
+function clsList(k){const P=st.tour.pts,J=jerseys(),o=clsOrder(k);return o.length?`<ol class="rk">${o.map((id,i)=>`<li><span class="n">${i+1}</span>${av(tCol(rid2team(id)))}<span>${esc(tName(rid2team(id)))} <span class="mute small">${rLabel(id)}</span> ${jIco(J[id])}</span><span class="num small">${P[id][k]} pts</span></li>`).join('')}</ol>`:'<p class="small mute">Personne n\'a marqué.</p>'}
 function stagesRecap(){const TT=st.tour;if(!TT||!TT.res.length)return'';const n=TT.res.length;let k=ui.stView;if(!(Number.isInteger(k)&&k>=0&&k<n))k=n-1;const r=TT.res[k];const t0=r.times[r.order[0]];
  const who=id=>`${av(tCol(rid2team(id)))}<span>${esc(tName(rid2team(id)))} <span class="mute small">${rLabel(id)}</span></span>`;
  const tabs=`<div class="tabs" role="tablist">${TT.res.map((x,i)=>`<button class="btn sm ${i===k?'red':''}" role="tab" aria-selected="${i===k}" data-act="stv" data-i="${i}">Étape ${i+1}</button>`).join('')}</div>`;
@@ -969,8 +1021,7 @@ function stagesRecap(){const TT=st.tour;if(!TT||!TT.res.length)return'';const n=
  const trows=st.teams.map((t,i)=>i).sort((a,b)=>tc[b][0]-tc[a][0]||tc[b][1]-tc[a][1]||tc[b][2]-tc[a][2]);
  const th='<th class="num">1<sup>re</sup> place</th><th class="num">2<sup>e</sup> place</th><th class="num">3<sup>e</sup> place</th>';
  const td=c=>c.map((v,i)=>`<td class="num" style="padding:6px 4px">${v?`<b${i===0?' style="color:var(--red)"':''}>${v}</b>`:'<span class="mute">0</span>'}</td>`).join('');
- return`<div class="card"><h3>Classement de chaque étape</h3><p class="small mute" style="margin:4px 0 10px">Étape ${k+1} : ${esc(trackName(r.track))} · ${r.rounds} tours de jeu</p>${tabs}${list}</div>
- <div class="card"><h3>Podiums d'étape</h3><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:8px"><thead><tr style="text-align:right"><th style="text-align:left">Coureur</th>${th}</tr></thead><tbody>${rows.map(id=>`<tr style="border-top:1px solid var(--line);text-align:right"><td style="text-align:left;padding:6px 0"><span class="row" style="gap:8px;flex-wrap:nowrap">${av(tCol(rid2team(id)))}<span>${esc(tName(rid2team(id)))} <span class="mute small">${rLabel(id)}</span></span></span></td>${td(cnt[id])}</tr>`).join('')}</tbody></table></div>
+ return`<div class="card"><h3>Podiums d'étape</h3><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:8px"><thead><tr style="text-align:right"><th style="text-align:left">Coureur</th>${th}</tr></thead><tbody>${rows.map(id=>`<tr style="border-top:1px solid var(--line);text-align:right"><td style="text-align:left;padding:6px 0"><span class="row" style="gap:8px;flex-wrap:nowrap">${av(tCol(rid2team(id)))}<span>${esc(tName(rid2team(id)))} <span class="mute small">${rLabel(id)}</span></span></span></td>${td(cnt[id])}</tr>`).join('')}</tbody></table></div>
  <h3 style="margin-top:16px">Par équipe</h3><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:15px;margin-top:8px"><thead><tr style="text-align:right"><th style="text-align:left">Équipe</th>${th}</tr></thead><tbody>${trows.map(ti=>`<tr style="border-top:1px solid var(--line);text-align:right"><td style="text-align:left;padding:6px 0"><span class="row" style="gap:8px;flex-wrap:nowrap">${av(tCol(ti))}<span>${esc(tName(ti))}</span></span></td>${td(tc[ti])}</tr>`).join('')}</tbody></table></div></div>`}
 function tourEndHTML(){const TT=st.tour,f=TT.final,w=f[0],gc=gcOrder(),J=jerseys();
  const pod=st.teams.map(()=>0);for(const r of TT.res)r.order.slice(0,3).forEach((id,i)=>pod[rid2team(id)]+=3-i);
@@ -980,10 +1031,8 @@ function tourEndHTML(){const TT=st.tour,f=TT.final,w=f[0],gc=gcOrder(),J=jerseys
  return`<div class="grid"><div class="card grid"><div class="row">${av(tCol(w))}<span class="mute"><b>Vainqueur du Tour</b></span></div><h1 style="color:${tCol(w)==='#f6f6f6'?'inherit':tCol(w)};text-shadow:0 3px 0 rgba(0,0,0,.15)">${esc(tName(w))}</h1>
  <p>${TT.tp[w]} Points du Tour après ${TT.n} étapes.</p><ul class="rk">${jw('y')}${jw('g')}${jw('p')}</ul>
  <div class="row">${isHost()?'<button class="btn red" data-act="again">Nouvelle partie</button>':'<span class="mute">L\'hôte peut relancer une partie.</span>'}</div></div>
- <div class="grid g2"><div class="card"><h3>Points du Tour</h3><div class="scroll"><table style="width:100%;border-collapse:collapse;font-size:15px"><thead><tr style="text-align:right"><th style="text-align:left">Équipe</th><th>Podiums</th><th>Repos</th><th>Bonus</th><th>Total</th></tr></thead><tbody>${f.map(ti=>`<tr style="text-align:right;border-top:1px solid var(--line)"><td style="text-align:left;padding:6px 0">${esc(tName(ti))}</td><td class="num">${pod[ti]}</td><td class="num">${rd[ti]}</td><td class="num">${bo[ti]}</td><td class="num"><b>${TT.tp[ti]}</b></td></tr>`).join('')}</tbody></table></div></div>
- <div class="card"><h3>Bonus des classements</h3><ul class="rk">${TT.bonus.map(x=>`<li style="grid-template-columns:30px minmax(0,1fr) auto">${av(tCol(x.ti))}<span>${esc(x.k)} : ${x.p}<sup>${x.p===1?'er':'e'}</sup> ${esc(tName(x.ti))}${x.id?' <span class="mute small">'+rLabel(x.id)+'</span>':''}</span><span class="num"><b>+${x.v}</b></span></li>`).join('')}</ul></div>
- ${stagesRecap()}
- <div class="card"><h3>Classement général final</h3><ol class="rk">${gc.map((id,i)=>`<li><span class="n">${i+1}</span>${av(tCol(rid2team(id)))}<span>${esc(tName(rid2team(id)))} <span class="mute small">${rLabel(id)}</span></span><span class="num small">${fmtT(TT.pts[id].t)} <span class="mute">${i?fmtGap(TT.pts[id].t-TT.pts[gc[0]].t):''}</span></span></li>`).join('')}</ol></div></div></div>`}
+ <div class="grid g2"> <div class="card"><h3>Classement général final</h3><ol class="rk">${gc.map((id,i)=>`<li><span class="n">${i+1}</span>${av(tCol(rid2team(id)))}<span>${esc(tName(rid2team(id)))} <span class="mute small">${rLabel(id)}</span></span><span class="num small">${fmtT(TT.pts[id].t)} <span class="mute">${i?fmtGap(TT.pts[id].t-TT.pts[gc[0]].t):''}</span></span></li>`).join('')}</ol></div>
+ <div class="card"><h3>Classement par points ${jIco('g')}</h3>${clsList('sp')}</div><div class="card"><h3>Classement du grimpeur ${jIco('p')}</h3>${clsList('mt')}</div>${stagesRecap()}</div></div>`}
 function endHTML(){const rk=st.ranking||[];const w=rk[0]!==undefined?rid2team(rk[0]):0;
  return`<div class="grid g2"><div class="card grid"><div class="row">${av(tCol(w))}<span class="mute"><b>Vainqueur de l'étape</b></span></div><h1 style="color:${tCol(w)==='#f6f6f6'?'inherit':tCol(w)};text-shadow:0 3px 0 rgba(0,0,0,.15)">${esc(tName(w))}</h1><p>avec son ${rName(rk[0]).toLowerCase()}, en ${st.round} tours.</p>
  <div class="row">${st.last&&st.last.frames?'<button class="btn" data-act="replay">Revoir le dernier tour</button>':''}${isHost()?'<button class="btn red" data-act="again">Nouvelle course</button>':'<span class="mute">L\'hôte peut relancer une nouvelle course.</span>'}</div></div>
@@ -1006,6 +1055,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='addp'){const v=($('#np').value||'').trim().slice(0,24);if(!v||seatList().length>=6)return;lsN++;const u=new Set(Object.values(seats).map(x=>x.team)),ur=new Set(Object.values(seats).flatMap(x=>[x.rn,x.sn]));seats['L'+lsN]={name:v,t:lsN,team:'',rn:'',sn:''};ui.modal='id';ui.modalUid='L'+lsN;render();return}
  if(a==='rmp'){delete seats[b.dataset.uid];render();return}
  if(a==='start'){b.disabled=true;loadBrain().finally(()=>{startGame();saveState()});return}
+ if(a==='podclose'){ui.podSeen=st.gid;showPodium(st.phase);return}
  if(a==='stages'){ui.svI=0;ui.modal='stages';render();return}
  if(a==='svp'||a==='svn'||a==='svg'){ui.svI=a==='svg'?+b.dataset.i:Math.max(0,(ui.svI||0)+(a==='svn'?1:-1));render();updateBoard();return}
  if(a==='dsel'){ui.draftSel[b.dataset.t]=b.dataset.k;render();return}
