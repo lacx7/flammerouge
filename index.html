@@ -38,7 +38,7 @@ header .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:
 body.screenlobby main{order:0}body.screenlobby #boardWrap{order:3}body.phone #boardWrap{display:none!important}body.phone.showboard #boardWrap{display:block!important}
 body.screen .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,27vw);align-items:start}
 body.screen #boardWrap{grid-column:1;grid-row:1/span 4;padding:16px 10px 10px 16px}body.screen #board{max-width:none}
-#svTop{display:none;max-width:1240px;margin:0 auto}body.nob #svTop{display:block}body.nob #board{display:none}body.nob #svTop .svb svg{max-height:72vh}body.screen #action{display:none}body.screen main{grid-column:2;grid-row:1;max-width:none;width:100%;padding:16px 16px 30px 6px}body.screen footer{grid-column:2}
+#svTop{display:none;max-width:1240px;margin:0 auto}body.nob #svTop{display:block}body.nob #board{display:none}body.nobw #boardWrap{display:none!important}body.nob #svTop .svb svg{max-height:72vh}body.screen #action{display:none}body.screen main{grid-column:2;grid-row:1;max-width:none;width:100%;padding:16px 16px 30px 6px}body.screen footer{grid-column:2}
 body.screen main .g2{grid-template-columns:minmax(0,1fr)}body.screen #tick{font-size:20px;bottom:24px;max-width:min(92%,900px);padding:12px 12px 12px 20px}
 .joinbig{text-align:center;display:grid;gap:6px;justify-items:center}.joinbig .url{font:400 22px "Lilita One",sans-serif;word-break:break-all}.code.big{font-size:clamp(60px,9vw,110px);letter-spacing:12px}
 #qr{background:#fff;padding:10px;border-radius:12px;box-shadow:0 3px 0 #c8ad7a}#qr img,#qr canvas{display:block;width:170px;height:170px}
@@ -474,6 +474,9 @@ try{me.name=localStorage.getItem('fr_name')||''}catch(e){}
 const nbTeams=()=>{const c=st.cfg;return seatList().length+(+c.ai||0)+(c.tour?0:(c.peloton?1:0)+(+c.muscle||0))};
 const isScreen=()=>mode==='online'&&!!st&&!!st.screen&&st.host===me.uid&&!seats[me.uid]&&teamOf(me.uid)<0;
 const isPhone=()=>mode==='online'&&!!st&&!!st.screen&&!isScreen();
+const isSmall=()=>isPhone()||(!isScreen()&&matchMedia('(max-width:760px)').matches);
+const svPh=()=>st&&(st.phase==='draft'||st.phase==='lobby'&&!isScreen());
+const svBtn=()=>`<button class="btn sm" data-act="stages">${st.cfg.tour?'Découvrir les étapes':'Voir le parcours'}</button>`;
 const joinUrl=()=>location.origin+location.pathname+'#'+code;
 const isHost=()=>mode==='local'||(st&&st.host===me.uid);
 const trk=()=>st&&(st.track||buildTrack(stageTrackId(),st.cfg.custom,Math.max(2,nbTeams())*2));
@@ -663,7 +666,7 @@ function buildRiders(){const g=B.geo,L=g.q*.62,w=g.lw*.86;const ids=Object.keys(
 function setRider(id,s,l){const e=document.getElementById('r-'+id);if(!e||!B.geo)return;A.cur[id]=[s,l];if(s<0){e.style.display='none';return}e.style.display='';
  const p=B.geo.at(s,l);e.setAttribute('transform',`translate(${f1(p.x)} ${f1(p.y)})`);const dn=A.busy?A.down.has(id):!!(st&&st.riders&&st.riders[id]&&st.riders[id].cr);e.querySelector('.bk').setAttribute('transform',`rotate(${f1(p.a+(dn?78:0))})`);e.querySelector('.crx').style.display=dn?'':'none'}
 function applyFinal(){if(!st||!st.riders)return;for(const id in st.riders)setRider(id,st.riders[id].sq,st.riders[id].lane)}
-function updateBoard(){const wrap=$('#boardWrap'),el=$('#board');if(st&&mode&&st.phase==='draft'&&!isPhone()){wrap.classList.add('on');const k='sv'+(ui.svI||0)+'|'+stageIds().join(',');if(B.svk!==k){B.svk=k;$('#svTop').innerHTML=`<h2>${st.cfg.tour?'Découvrir les étapes':'Le parcours'}</h2>${stagesView()}`}B.key='';return}B.svk='';const T=st&&mode&&st.phase!=='draft'?trk():null;
+function updateBoard(){const wrap=$('#boardWrap'),el=$('#board');if(st&&mode&&svPh()&&!isSmall()){wrap.classList.add('on');const k='sv'+(ui.svI||0)+'|'+stageIds().join(',');if(B.svk!==k){B.svk=k;$('#svTop').innerHTML=`<h2>${st.cfg.tour?'Découvrir les étapes':'Le parcours'}</h2>${stagesView()}`}B.key='';return}B.svk='';const T=st&&mode&&st.phase!=='draft'?trk():null;
  if(!T){wrap.classList.remove('on');el.innerHTML='';B.key='';B.ridKey='';return}
  wrap.classList.add('on');const W=Math.round(el.clientWidth||Math.min(1240,innerWidth-34));
  const key=T.s+'|'+T.S+'|'+W;
@@ -768,10 +771,10 @@ function rankList(){const T=st.track,R=st.riders,J=jerseys();const done=Object.k
 function render(){const P=$('#panel');renderMeta();renderModal();const err=ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:'';
  if(!mode){$('#action').innerHTML='';P.innerHTML=err+homeHTML();$('#foot').innerHTML='';return}
  let h='';const ph=st&&st.phase;
- document.body.classList.toggle('screen',isScreen()&&ph!=='lobby');document.body.classList.toggle('screenlobby',isScreen()&&ph==='lobby');document.body.classList.toggle('phone',isPhone());document.body.classList.toggle('nob',ph==='draft');document.body.classList.toggle('showboard',isPhone()&&(ph==='place'||!!ui.showBoard));
+ document.body.classList.toggle('screen',isScreen()&&ph!=='lobby');document.body.classList.toggle('screenlobby',isScreen()&&ph==='lobby');document.body.classList.toggle('phone',isPhone());document.body.classList.toggle('nob',!!svPh());document.body.classList.toggle('nobw',!!svPh()&&isSmall());document.body.classList.toggle('showboard',isPhone()&&(ph==='place'||!!ui.showBoard));
  if(st&&isScreen()&&!['lobby','stage','end','tourEnd'].includes(ph)){$('#action').innerHTML='';P.innerHTML=err+screenHTML();$('#foot').innerHTML='';drawSpots();return}
  if(!st)h='<div class="card"><p class="mute">Connexion à la partie…</p></div>';
- else if(ph==='lobby')h=lobbyHTML();else if(ph==='draft')h=draftHTML();else if(ph==='place')h=placeHTML();else if(ph==='race')h=raceHTML();else if(ph==='bid')h=A.busy?raceHTML():bidHTML();else if(ph==='end')h=A.busy?raceHTML():endHTML();else if(ph==='stage')h=A.busy?raceHTML():stageHTML();else if(ph==='tourEnd')h=tourEndHTML();
+ else if(ph==='lobby')h=lobbyHTML()+(isSmall()&&!isScreen()?stagesCard():'');else if(ph==='draft')h=draftHTML();else if(ph==='place')h=placeHTML();else if(ph==='race')h=raceHTML();else if(ph==='bid')h=A.busy?raceHTML():bidHTML();else if(ph==='end')h=A.busy?raceHTML():endHTML();else if(ph==='stage')h=A.busy?raceHTML():stageHTML();else if(ph==='tourEnd')h=tourEndHTML();
  let act='';if(h&&typeof h==='object'){act=h.act;h=h.rest}
  $('#action').innerHTML=act;P.innerHTML=err+h;drawQR();showPodium(ph);
  if(ph==='draft'&&ui.lastPh!=='draft'&&!isPhone())scrollTo(0,0);ui.lastPh=ph;fitTray();const ak=act&&!A.busy&&!(ph==='draft'&&!isPhone())&&/data-act="(cur|card|play|bcur|bcard|bplay|reveal|dsel|dok|prider)"/.test(act)?[ph,st.tour?st.tour.i:0,st.round,st.bid?st.bid.r:0,st.place?st.place.i:0,st.draft?st.draft.i:0,ui.reveal||''].join(':'):null;
@@ -867,7 +870,7 @@ function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams(
  ${isScreen()?`<div class="joinbig">${c.title?`<h1 style="margin-bottom:6px">${esc(c.title)}</h1>`:''}<div class="mute"><b>Sortez vos téléphones !</b> Ouvrez cette adresse et tapez le code :</div><div class="url">${esc(location.host+location.pathname)}</div><div class="code big">${esc(code)}</div>${window.claude?'':'<div id="qr" aria-label="QR code pour rejoindre"></div>'}</div>`:mode==='online'?`<div><div class="mute small"><b>Code de la partie</b>, à donner à tes amis</div><div class="row"><span class="code">${esc(code)}</span><button class="btn sm" data-act="copy">Copier</button></div></div>`:'<h2>Joueurs autour de l\'écran</h2>'}
  <ul class="players">${H.map(playerRow).join('')||'<li class="mute">Personne pour l\'instant.</li>'}</ul>
  ${mode==='local'?`<div class="row" style="flex-wrap:nowrap"><input id="np" type="text" maxlength="24" placeholder="Nom du joueur"><button class="btn" data-act="addp" ${H.length>=6?'disabled':''}>Ajouter</button></div>`:`<p class="small mute">${H.length}/6 joueurs.${isScreen()?' Ils apparaissent ici dès qu\'ils rejoignent. Ce grand écran ne joue pas : il montre le plateau.':' Les autres entrent le code sur cette même page.'}</p>`}
- </div>${host?`<div class="card grid"><h2>Réglages de la course</h2>
+ </div>${host?`<div class="card grid"><div class="row" style="flex-wrap:nowrap"><h2 style="flex:1;margin:0">Réglages de la course</h2>${svBtn()}</div>
  <div><label for="gtitle" class="small mute"><b>Nom de la partie</b> (facultatif)</label><input id="gtitle" type="text" maxlength="40" value="${esc(c.title||'')}" placeholder="Ex. Le Tour des copains" ${dis}></div>
  <div><label for="fmt" class="small mute"><b>Format</b></label><select id="fmt" ${dis}><option value="one" ${!c.tour?'selected':''}>Course d'un jour</option><option value="tour" ${c.tour?'selected':''}>Tour à étapes (Grand Tour)</option></select></div>
  ${!c.tour?`<div><label for="trk" class="small mute"><b>Parcours</b> (aperçu sur le plateau)</label><select id="trk" ${dis}>${TRACKS.map(t=>`<option value="${t.id}" ${t.id===c.track?'selected':''}>${esc(t.n)}</option>`).join('')}<option value="custom" ${c.track==='custom'?'selected':''}>Parcours personnalisé</option>${String(c.track).startsWith('gen:')?`<option value="${esc(c.track)}" selected>Parcours aléatoire</option>`:''}</select>
@@ -876,7 +879,7 @@ function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams(
   <ol class="rk">${c.stages.map((id,i)=>`<li style="grid-template-columns:26px minmax(0,1fr) auto"><span class="n">${i+1}</span><span>${esc(trackName(id))}${c.rest&&i===Math.floor(c.stages.length/2)-1&&c.stages.length>=3?' <span class="small mute">· puis jour de repos</span>':''}</span>${host?`<span class="row" style="gap:4px;flex-wrap:nowrap">${i?`<button class="btn sm" data-act="upst" data-i="${i}" aria-label="Monter">↑</button>`:''}<button class="btn sm" data-act="rmst" data-i="${i}" aria-label="Retirer">✕</button></span>`:''}</li>`).join('')}</ol>
   ${host&&c.stages.length<21?`<button class="btn sm" data-act="genst">+ Étape aléatoire</button><select id="addst"><option value="">+ Ajouter une étape…</option>${TRACKS.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}<option value="custom">Parcours personnalisé</option></select>`:''}
   <label class="chk"><input type="checkbox" id="rest" ${c.rest?'checked':''} ${dis}> Jour de repos à mi-parcours</label>
-  <div class="row"><button class="btn sm" data-act="stages">Découvrir les étapes</button><button class="btn sm" data-act="tourrules">Règles d'un Tour</button></div></div>`}
+  <div class="row"><button class="btn sm" data-act="tourrules">Règles d'un Tour</button></div></div>`}
  ${(c.tour?c.stages.includes('custom'):c.track==='custom')?`<div><label for="cust" class="small mute"><b>Parcours personnalisé</b> : . plat, ^ montée, v descente, # pavés, s ravitaillement</label><input id="cust" type="text" value="${esc(c.custom)}" ${dis} style="margin-top:6px"></div>`:''}
  <label class="chk"><input type="checkbox" id="brk" ${c.breakaway?'checked':''} ${dis}> Échappée : enchères au départ (extension Peloton)</label>
  <label class="chk"><input type="checkbox" id="specs" ${c.specs?'checked':''} ${dis}> Coureurs spécialistes (cartes spéciales du Grand Tour${c.tour?', gardés pour tout le tour':''})</label>
@@ -896,7 +899,7 @@ function lobbySummary(){const c=st.cfg,o=[];if(c.specs)o.push('Coureurs spécial
  ${c.tour?`<ol class="rk">${c.stages.map((id,i)=>`<li style="grid-template-columns:26px minmax(0,1fr)"><span class="n">${i+1}</span><span>${esc(trackName(id))}</span></li>`).join('')}</ol>`
  :`<div><div class="small mute"><b>Parcours</b></div><div class="big2">${esc(trackName(c.track))}</div>${tr?`<p class="small mute" style="margin:2px 0 0">${esc(tr.d)}</p>`:''}</div>`}
  <div><div class="small mute" style="margin-bottom:6px"><b>Options activées</b></div>${o.length?`<div class="tabs">${o.map(x=>`<span class="opt">✓ ${x}</span>`).join('')}</div>`:'<p class="small" style="margin:0">Aucune : règles de base.</p>'}</div>
- <div class="row"><button class="btn sm" data-act="stages">${c.tour?'Découvrir les étapes':'Voir le parcours'}</button>${c.tour?'<button class="btn sm" data-act="tourrules">Règles d\'un Tour</button>':''}<button class="btn sm" data-act="deck">Découvrir le deck de base</button><button class="btn sm" data-act="tuto">Comment jouer (vidéo)</button></div>
+ <div class="row">${c.tour?'<button class="btn sm" data-act="tourrules">Règles d\'un Tour</button>':''}<button class="btn sm" data-act="deck">Découvrir le deck de base</button><button class="btn sm" data-act="tuto">Comment jouer (vidéo)</button></div>
  <p class="mute" style="margin:0">L'hôte lance la course quand tout le monde est là.</p></div>`}
 
 function stageIds(){const c=st.cfg;return c.tour?c.stages.slice():[c.track]}
@@ -908,8 +911,8 @@ function stagesView(){const ids=stageIds(),n=ids.length;let k=ui.svI||0;if(k>=n)
  return`<div class="grid" style="gap:10px">${tour?`<div class="row" style="flex-wrap:nowrap"><button class="btn sm" data-act="svp" ${k<=0?'disabled':''} aria-label="Étape précédente">◀</button><div style="flex:1;text-align:center"><div class="small mute"><b>Étape n°${k+1}/${n}</b></div><div class="big2">${esc(trackName(id))}</div></div><button class="btn sm" data-act="svn" ${k>=n-1?'disabled':''} aria-label="Étape suivante">▶</button></div>`:`<div class="big2">${esc(trackName(id))}</div>`}
  <div class="svb">${P.svg}</div><p class="small mute" style="margin:0;text-align:center">${tags}</p>
  ${tour&&n>1?`<div class="tabs" style="justify-content:center">${ids.map((x,j)=>`<button class="dot ${j===k?'on':''}" data-act="svg" data-i="${j}" aria-label="Étape ${j+1}">${j+1}</button>`).join('')}</div>`:''}</div>`}
-function stagesCard(){return`<div class="card grid"><h2>${st.cfg.tour?'Découvrir les étapes':'Le parcours'}</h2>${stagesView()}</div>`}
-function draftHTML(){return{act:draftInner(),rest:isPhone()?stagesCard():''}}
+function stagesCard(){return`<div class="card grid" id="stagesBlock"><h2>${st.cfg.tour?'Découvrir les étapes':'Le parcours'}</h2>${stagesView()}</div>`}
+function draftHTML(){return{act:draftInner(),rest:isSmall()?stagesCard():''}}
 function draftInner(){const d=st.draft;d.done=d.done||{};const ti=d.sim?st.teams.findIndex(t=>t.k==='h'&&t.uid===me.uid):d.order[d.i],tm=ti>=0?st.teams[ti]:null;const s=tm&&seats[tm.uid];const sent=!!(s&&s.draft&&s.draft.g===st.gid&&s.draft.k===(d.sim?'s':d.i));const mine=!!tm&&tm.uid===actingUid()&&!d.done[ti]&&!sent;
  const waitN=d.order.filter(t=>!d.done[t]).map(t=>esc(tName(t)));
  const col=(t,right,ro)=>`<div class="specs ${right?'right':''} ${ro?'ro':''}"><h3>${ro?(t==='R'?'Les rouleurs':'Les sprinteurs'):t==='R'?'Ton rouleur':'Ton sprinteur'}</h3>
@@ -919,7 +922,7 @@ function draftInner(){const d=st.draft;d.done=d.done||{};const ti=d.sim?st.teams
    <span class="mrow"><span class="lbl">Retire</span>${SPEC[t][k].rm.map(c=>mc(c,t,'out')).join('')}</span>
    <span class="mrow"><span class="lbl">Ajoute</span>${SPEC[t][k].add.map(c=>mc(c,t,'in')).join('')}</span><div class="pop">${specDetail(t,k)}</div></button>`).join('')}</div>`;
  const done=(d.sim?d.order.filter(t=>d.done[t]):d.order.slice(0,d.i)).map(t=>`<li>${av(tCol(t))}<span>${esc(tName(t))} : ${esc(st.riders[t+'R'].sp?SPEC.R[st.riders[t+'R'].sp].n:'Rouleur standard')}, ${esc(st.riders[t+'S'].sp?SPEC.S[st.riders[t+'S'].sp].n:'Sprinteur standard')}</span></li>`).join('');
- return`<div class="card grid"><h2>Choix des spécialistes</h2>
+ return`<div class="card grid"><div class="row" style="flex-wrap:nowrap"><h2 style="flex:1;margin:0">Choix des spécialistes</h2>${svBtn()}</div>
  ${mine?`<p>${mode==='local'?'<b>'+esc(tm.name)+'</b>, à toi : ':'À toi : '}choisis un spécialiste pour chacun de tes coureurs. Le détail de ton choix (pouvoirs et paquet complet) s'affiche sous la liste.</p>
  <div class="grid g2">${col('R')}${col('S',true)}</div>
  <div class="grid g2"><div class="detail">${specDetail('R',ui.draftSel.R)}</div><div class="detail">${specDetail('S',ui.draftSel.S)}</div></div>
@@ -1057,7 +1060,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='rmp'){delete seats[b.dataset.uid];render();return}
  if(a==='start'){b.disabled=true;loadBrain().finally(()=>{startGame();saveState()});return}
  if(a==='podclose'){ui.podSeen=st.gid;showPodium(st.phase);return}
- if(a==='stages'){ui.svI=0;ui.modal='stages';render();return}
+ if(a==='stages'){const t=$('#stagesBlock')||(document.body.classList.contains('nob')&&!document.body.classList.contains('nobw')&&$('#svTop'));if(t){t.scrollIntoView({behavior:'smooth',block:'start'});return}ui.svI=0;ui.modal='stages';render();return}
  if(a==='svp'||a==='svn'||a==='svg'){ui.svI=a==='svg'?+b.dataset.i:Math.max(0,(ui.svI||0)+(a==='svn'?1:-1));render();updateBoard();return}
  if(a==='dsel'){ui.draftSel[b.dataset.t]=b.dataset.k;render();return}
  if(a==='dok'){writeSeat(actingUid(),{draft:{g:st.gid,k:st.draft.sim?'s':st.draft.i,R:ui.draftSel.R,S:ui.draftSel.S}});ui.draftSel={R:'',S:''};render();return}
