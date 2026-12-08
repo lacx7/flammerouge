@@ -827,16 +827,16 @@ function heroArt(){
   <circle cx="${f1(x+53*k)}" cy="${f1(y-81*k)}" r="${f1(8*k)}" fill="#f0c18c"/><path d="M${P(44,-82)} Q${P(52,-95)} ${P(63,-84)} Z" fill="${helm}"/>
   ${num?`<circle cx="${f1(x+30*k)}" cy="${f1(y-66*k)}" r="${f1(6*k)}" fill="#fff"/><text x="${f1(x+30*k)}" y="${f1(y-63*k)}" text-anchor="middle" font-size="${f1(8*k)}" font-weight="800" font-family="Nunito,sans-serif" fill="#222">${num}</text>`:''}</g>`};
  let crowd='';const cc=['#d6332b','#2c64c2','#f2c230','#fff','#2f8a4a','#ff7ab8','#ffa53b'];for(let i=0;i<60;i++){const x=6+i*8.8,y=150+((i*7)%5);crowd+=`<rect x="${x-3.5}" y="${y+5}" width="7" height="12" rx="3" fill="${cc[(i*5)%7]}"/><circle cx="${x}" cy="${y}" r="4" fill="#f0c18c"/>`+(i%9===3?`<line x1="${x+3}" y1="${y+6}" x2="${x+8}" y2="${y-10}" stroke="#f0c18c" stroke-width="2.4" stroke-linecap="round"/><path d="M${x+8} ${y-10} l9 -3 -9 -4z" fill="#d6332b"/>`:'');}
- let chk='';for(let r=0;r<13;r++)for(let c=0;c<2;c++){const y0=182+r*6.8,x0=352-(y0-182)*.22+c*7;chk+=`<path d="M${f1(x0)} ${f1(y0)} h7 l${f1(-6.8*.22)} 6.8 h-7z" fill="${(r+c)%2?'#1d1d1d':'#fff'}"/>`}
-  return`<svg viewBox="0 0 520 268" width="100%" style="display:block" role="img" aria-label="Un cycliste lève le bras en passant la ligne d'arrivée">
+ let chk='';for(let r=0;r<13;r++)for(let c=0;c<2;c++){const y0=182+r*6.8,x0=404-(y0-182)*.22+c*7;chk+=`<path d="M${f1(x0)} ${f1(y0)} h7 l${f1(-6.8*.22)} 6.8 h-7z" fill="${(r+c)%2?'#1d1d1d':'#fff'}"/>`}
+  return`<svg viewBox="0 0 520 268" width="100%" style="display:block" role="img" aria-label="Trois cyclistes sprintent vers la ligne d'arrivée">
  <defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd58a"/><stop offset="1" stop-color="#ffefc9"/></linearGradient></defs>
  <rect width="520" height="268" fill="url(#hsky)"/><circle cx="420" cy="70" r="34" fill="#fff3d6" opacity=".9"/>
  <path d="M0 150 Q80 104 170 132 T340 120 T520 128 V170 H0Z" fill="#8cb86a"/><path d="M0 162 Q120 132 240 150 T520 146 V180 H0Z" fill="#6fa24f"/>
  ${crowd}<rect x="0" y="166" width="520" height="16" fill="#fff"/><rect x="0" y="170" width="520" height="7" fill="#d6332b"/>
  <rect x="0" y="182" width="520" height="86" fill="#4b4f55"/><rect x="0" y="182" width="520" height="4" fill="#e3dccb"/><rect x="0" y="232" width="520" height="3" fill="#fff" opacity=".5"/>${chk}
- <text x="0" y="0" transform="translate(440 259) scale(1 .6)" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="25" font-weight="800" fill="#fff" opacity=".85" letter-spacing="2">ARRIVÉE</text>
+ <text x="0" y="0" transform="translate(432 221) rotate(-77.6)" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="17" font-weight="800" dominant-baseline="middle" fill="#fff" opacity=".85" letter-spacing="2">ARRIVÉE</text>
  <path d="M16 194 h40 M28 206 h52 M10 218 h36" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
- ${rider(86,228,.9,'#2c64c2','#fafafa',false,'S')}${rider(152,236,1,'#14b07a','#1d1d1d',false,'R')}${rider(300,232,1.12,'#d6332b','#1d1d1d',true,'S')}</svg>`}
+ ${rider(86,228,.9,'#2c64c2','#fafafa',false,'S')}${rider(152,236,1,'#14b07a','#1d1d1d',false,'R')}${rider(300,232,1.12,'#d6332b','#1d1d1d',false,'S')}</svg>`}
 function homeHTML(){const online=!!db;const multi=ui.homeMode==='multi';
  const rules=`<details><summary>Les règles en bref</summary><ul class="small">
  <li><b>Énergie :</b> choisis un coureur, pioche 4 cartes, joues-en une, les 3 autres retournent dans son paquet. Puis l'autre coureur.</li>
