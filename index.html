@@ -823,19 +823,18 @@ function heroArt(){
   return`<g><ellipse cx="${f1(x+28*k)}" cy="${f1(y+2*k)}" rx="${f1(46*k)}" ry="${f1(5*k)}" fill="rgba(0,0,0,.22)"/>${wheel(0)}${wheel(56)}
   ${L(0,-21,26,-20,3.5,'#2b2b2b')}${L(26,-20,19,-50,3.5,'#2b2b2b')}${L(19,-50,0,-21,3.5,'#2b2b2b')}${L(26,-20,51,-46,3.5,'#2b2b2b')}${L(19,-50,51,-50,3.5,'#2b2b2b')}${L(51,-46,56,-21,3.5,'#2b2b2b')}${L(51,-50,58,-52,3.5,'#2b2b2b')}${L(58,-52,60,-45,3.5,'#2b2b2b')}
   ${L(19,-56,25,-38,8,'#1f1f1f')}${L(25,-38,21,-22,6,'#f0c18c')}${L(19,-56,37,-42,8,'#1f1f1f')}${L(37,-42,31,-14,6,'#f0c18c')}
-  ${L(19,-58,44,-74,15,col)}${armUp?L(44,-74,46,-104,6,col)+`<circle cx="${f1(x+46*k)}" cy="${f1(y-107*k)}" r="${f1(4.5*k)}" fill="#f0c18c"/>`:L(44,-74,58,-54,6,col)}
+  ${armUp?L(40,-72,30,-100,6,col)+L(40,-72,30,-100,6,'rgba(0,0,0,.28)')+`<circle cx="${f1(x+29*k)}" cy="${f1(y-104*k)}" r="${f1(4.5*k)}" fill="#e2ad78"/>`:''}${L(19,-58,44,-74,15,col)}${armUp?L(46,-74,62,-100,6,col)+`<circle cx="${f1(x+64*k)}" cy="${f1(y-104*k)}" r="${f1(4.5*k)}" fill="#f0c18c"/>`:L(44,-74,58,-54,6,col)}
   <circle cx="${f1(x+53*k)}" cy="${f1(y-81*k)}" r="${f1(8*k)}" fill="#f0c18c"/><path d="M${P(44,-82)} Q${P(52,-95)} ${P(63,-84)} Z" fill="${helm}"/>
   ${num?`<circle cx="${f1(x+30*k)}" cy="${f1(y-66*k)}" r="${f1(6*k)}" fill="#fff"/><text x="${f1(x+30*k)}" y="${f1(y-63*k)}" text-anchor="middle" font-size="${f1(8*k)}" font-weight="800" font-family="Nunito,sans-serif" fill="#222">${num}</text>`:''}</g>`};
  let crowd='';const cc=['#d6332b','#2c64c2','#f2c230','#fff','#2f8a4a','#ff7ab8','#ffa53b'];for(let i=0;i<60;i++){const x=6+i*8.8,y=150+((i*7)%5);crowd+=`<rect x="${x-3.5}" y="${y+5}" width="7" height="12" rx="3" fill="${cc[(i*5)%7]}"/><circle cx="${x}" cy="${y}" r="4" fill="#f0c18c"/>`+(i%9===3?`<line x1="${x+3}" y1="${y+6}" x2="${x+8}" y2="${y-10}" stroke="#f0c18c" stroke-width="2.4" stroke-linecap="round"/><path d="M${x+8} ${y-10} l9 -3 -9 -4z" fill="#d6332b"/>`:'');}
- let chk='';for(let r=0;r<4;r++)for(let c=0;c<4;c++)if((r+c)%2)chk+=`<rect x="${300+c*7-r*3}" y="${204+r*7}" width="7" height="7" fill="#1d1d1d"/>`;
- let ban='';for(let i=0;i<20;i++)ban+=`<rect x="${206+i*11}" y="44" width="11" height="8" fill="${i%2?'#1d1d1d':'#fff'}"/>`;
- return`<svg viewBox="0 0 520 250" width="100%" style="display:block" role="img" aria-label="Un cycliste lève le bras en passant la ligne d'arrivée">
+ let chk='';for(let r=0;r<13;r++)for(let c=0;c<2;c++){const y0=182+r*6.8,x0=352-(y0-182)*.22+c*7;chk+=`<path d="M${f1(x0)} ${f1(y0)} h7 l${f1(-6.8*.22)} 6.8 h-7z" fill="${(r+c)%2?'#1d1d1d':'#fff'}"/>`}
+  return`<svg viewBox="0 0 520 268" width="100%" style="display:block" role="img" aria-label="Un cycliste lève le bras en passant la ligne d'arrivée">
  <defs><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd58a"/><stop offset="1" stop-color="#ffefc9"/></linearGradient></defs>
- <rect width="520" height="250" fill="url(#hsky)"/><circle cx="420" cy="70" r="34" fill="#fff3d6" opacity=".9"/>
+ <rect width="520" height="268" fill="url(#hsky)"/><circle cx="420" cy="70" r="34" fill="#fff3d6" opacity=".9"/>
  <path d="M0 150 Q80 104 170 132 T340 120 T520 128 V170 H0Z" fill="#8cb86a"/><path d="M0 162 Q120 132 240 150 T520 146 V180 H0Z" fill="#6fa24f"/>
  ${crowd}<rect x="0" y="166" width="520" height="16" fill="#fff"/><rect x="0" y="170" width="520" height="7" fill="#d6332b"/>
- <rect x="0" y="182" width="520" height="68" fill="#4b4f55"/><rect x="0" y="182" width="520" height="4" fill="#e3dccb"/><rect x="0" y="232" width="520" height="3" fill="#fff" opacity=".5"/>${chk}
- <rect x="196" y="20" width="10" height="164" fill="#3b2312"/><rect x="426" y="20" width="10" height="164" fill="#3b2312"/><rect x="196" y="14" width="240" height="32" rx="6" fill="#d6332b"/><text x="316" y="38" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="22" fill="#fff" letter-spacing="2">ARRIVÉE</text>${ban}
+ <rect x="0" y="182" width="520" height="86" fill="#4b4f55"/><rect x="0" y="182" width="520" height="4" fill="#e3dccb"/><rect x="0" y="232" width="520" height="3" fill="#fff" opacity=".5"/>${chk}
+ <text x="0" y="0" transform="translate(440 259) scale(1 .6)" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="25" font-weight="800" fill="#fff" opacity=".85" letter-spacing="2">ARRIVÉE</text>
  <path d="M16 194 h40 M28 206 h52 M10 218 h36" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
  ${rider(86,228,.9,'#2c64c2','#fafafa',false,'S')}${rider(152,236,1,'#14b07a','#1d1d1d',false,'R')}${rider(300,232,1.12,'#d6332b','#1d1d1d',true,'S')}</svg>`}
 function homeHTML(){const online=!!db;const multi=ui.homeMode==='multi';
