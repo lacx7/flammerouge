@@ -121,7 +121,7 @@ details.wd summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;a
  <section class="card"><h3>Mes parcours</h3><p class="small mute" style="margin:4px 0 0">Ils apparaissent dans « + Ajouter une étape » quand tu prépares un tour sur cet appareil.</p><ul class="lst" id="mine"></ul></section>
  <section class="card"><h3>Banque de parcours</h3><p class="small mute" style="margin:4px 0 0">Validés par l'administrateur, proposés à tous les joueurs.</p><ul class="lst" id="bank"></ul></section>
  <section class="card" id="adminCard" hidden><h3>Propositions à valider</h3><p class="small mute" style="margin:4px 0 0">Ouvre une proposition pour la renommer ou la retoucher, puis valide-la ou refuse-la.</p><ul class="lst" id="subs"></ul></section>
- <section class="card" id="admLogin"><h3>Espace administrateur</h3><div id="admBox" style="margin-top:8px"></div></section>
+ <section class="card" id="admLogin" hidden><h3>Espace administrateur</h3><div id="admBox" style="margin-top:8px"></div></section>
 </div>
 </main>
 <div id="dlg" hidden><div class="bg" data-act="dlgx"></div><form class="box card" id="dlgF" role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -272,7 +272,7 @@ async function refresh(){try{const r=await api({op:'courseLists',uid});mine=(r.m
  if(admin){try{allSubs=((await api({op:'subList',admin:adminCode})).items||[]).sort(byT)}catch(e){}}
  $('#who').textContent=online?(admin?'Administrateur':'Joueur'):'Hors ligne : parcours gardés sur cet appareil';$('#adminCard').hidden=!admin;render()}
 async function init(){if(adminCode){try{admin=!!(await api({op:'adminCheck',admin:adminCode})).ok}catch(e){}}await refresh()}
-function renderAdm(){const b=$('#admBox');if(!b||b.contains(document.activeElement))return;b.innerHTML=admin?'<p class="small" style="margin:0 0 8px">Tu es connecté en administrateur sur cet appareil.</p><button class="btn sm" data-act="admout">Se déconnecter</button>'
+function renderAdm(){const b=$('#admBox');$('#admLogin').hidden=!admin;if(!b||!admin)return;b.innerHTML=admin?'<p class="small" style="margin:0 0 8px">Tu es connecté en administrateur sur cet appareil.</p><button class="btn sm" data-act="admout">Se déconnecter</button>'
  :'<p class="small mute" style="margin:0 0 8px">Réservé à l\'administrateur du jeu : entre ton code secret pour valider les propositions.</p><div class="row" style="flex-wrap:nowrap"><input id="admC" type="password" autocomplete="off" placeholder="Code secret"><button class="btn" data-act="admin">Entrer</button></div>'}
 async function adminLogin(){const c=($('#admC')&&$('#admC').value||'').trim();if(!c)return;try{const ok=(await api({op:'adminCheck',admin:c})).ok;if(!ok){toast('Code incorrect.');return}admin=true;adminCode=c;try{localStorage.setItem('fr_admin',c)}catch(e){}$('#admBox').innerHTML='';toast('Espace administrateur ouvert ✓');refresh()}catch(e){toast('Serveur injoignable, réessaie.')}}
 const clean=c=>({name:String(c.name||'').trim().slice(0,40)||'Étape sans nom',segs:c.segs.map(s=>({t:s.t,n:s.n,w:s.w})),summit:!!c.summit});
