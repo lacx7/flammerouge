@@ -205,6 +205,7 @@ const TRACKS=[
  {id:'cotes',n:'Route des Crêtes',d:'Trois cols enchaînés : une étape pour grimpeurs.',seg:'.8 ^6 v5 .6 ^7 v6 .6 ^8 v6 .4 s3 .10',fin:'.8'}
 ];
 const TOUR_PRESETS=[
+ {id:'un',n:"Course d'un jour",st:['classicissima']},
  {id:'mini',n:'Mini-tour (3 étapes)',st:['firenze','ballon','paves']},
  {id:'base',n:'Tour de base (5 étapes)',st:['corso','classicissima','paves','montagne','wallonie']},
  {id:'semaine',n:'Une semaine de course (7 étapes)',st:['corso','firenze','enfer','classicissima','cotes','montagne','wallonie']},
@@ -212,6 +213,8 @@ const TOUR_PRESETS=[
 function randomSeg(){const r=()=>Math.random();let out=[],n=0;const add=(c,k)=>{out.push(c+k);n+=c==='o'?8:k};add('.',8+Math.floor(r()*8));
  while(n<62){const x=r();if(x<.22){const k=3+Math.floor(r()*8);add('^',k);if(n<62)add('v',2+Math.floor(r()*Math.min(k,7)))}else if(x<.34)add('#',2+Math.floor(r()*4));else if(x<.42)add('s',3);add('.',4+Math.floor(r()*9))}
  if(r()<.25)out.push('^'+(4+Math.floor(r()*8)));return out.join(' ')}
+function randomTour(n){const pool=shuffle(TRACKS.map(t=>t.id));const out=[];for(let i=0;i<n;i++)out.push(Math.random()<.5&&pool.length?pool.pop():'gen:'+randomSeg());
+ const isG=x=>x.startsWith('gen:');if(n>=2&&!out.some(isG))out[Math.floor(Math.random()*n)]='gen:'+randomSeg();if(n>=2&&out.every(isG)&&pool.length)out[Math.floor(Math.random()*n)]=pool.pop();return out}
 const trackName=id=>id==='custom'?'Parcours personnalisé':String(id).startsWith('gen:')?'Parcours aléatoire':(TRACKS.find(t=>t.id===id)||TRACKS[0]).n;
 const parseSeg=s=>{const out=[];const re=/([.^v#s])\s*(\d+)/g;let m;while((m=re.exec(s||''))){const n=Math.min(150,+m[2]);for(let i=0;i<n;i++){if(m[1]==='o'){if(i>=4)break;out.push('.','.','.','r','r','r','r','r')}else out.push(m[1])}}return out};
 function trackDef(id,custom){if(id==='custom')return{seg:custom||'.60',fin:'.8'};if(String(id).startsWith('gen:'))return{seg:id.slice(4),fin:'.8'};return TRACKS.find(t=>t.id===id)||TRACKS[0]}
@@ -285,12 +288,12 @@ function slip(brk){const R=st.riders,T=st.track,no=s=>T.s[s]==='^'||T.s[s]==='#'
  const on=()=>Object.keys(R).filter(id=>R[id].sq>=0);
  const linked=(q,p)=>{const a=R[q],b=R[p];if(a.sq===b.sq&&q!==p)return T.s[a.sq]!=='r'||a.lane===b.lane;return nxt(a.sq,a.lane).some(n=>n.s===b.sq&&(n.l===null||n.l===b.lane))};
  const order=on().sort((a,b)=>prog(a)-prog(b)||R[b].lane-R[a].lane);
- for(const id of order){const r=R[id];if(r.sq<0||no(r.sq)||crashedAt(r.sq)||aheadOcc(id))continue;
+ for(const id of order){const r=R[id];if(r.sq<0||r.sq+1>=T.F||no(r.sq)||crashedAt(r.sq)||aheadOcc(id))continue;
   let ok=false;for(const n1 of nxt(r.sq,r.lane)){if(!canStand(n1,id))continue;for(const n2 of nxt(n1.s,n1.l===null?0:n1.l)){if(no(n2.s)||brk.has(n2.s)||crashedAt(n2.s))continue;if(occAt(n2,id).length)ok=true}}
   if(!ok)continue;
   const P=new Set([id]);let grow=true;while(grow){grow=false;for(const q of on()){if(P.has(q))continue;for(const p of P)if(linked(q,p)){P.add(q);grow=true;break}}}
-  for(const q of [...P].sort(byFront)){const a=R[q];if(no(a.sq)||crashedAt(a.sq))continue;const ns=nxt(a.sq,a.lane);for(const n of ns){if(!canStand(n,q))continue;const pl=a.lane;place(q,n);if(n.l===null&&pl>=0&&LN(n.s).includes(pl)&&!at(n.s,q).some(o=>R[o].lane===pl))a.lane=pl;break}}}}
-function newLobby(host,cfg){return{v:2,seq:(st&&st.seq||0)+1,gid:Math.random().toString(36).slice(2,9),host,phase:'lobby',cfg:Object.assign({track:'corso',custom:'.20 ^5 v4 .20 #3 s3 .15',specs:false,peloton:false,muscle:0,ai:0,breakaway:false,tour:false,stages:TOUR_PRESETS[1].st.slice(),rest:false},cfg||{}),round:0}}
+  for(const q of [...P].sort(byFront)){const a=R[q];if(a.sq+1>=T.F||no(a.sq)||crashedAt(a.sq))continue;const ns=nxt(a.sq,a.lane);for(const n of ns){if(!canStand(n,q))continue;const pl=a.lane;place(q,n);if(n.l===null&&pl>=0&&LN(n.s).includes(pl)&&!at(n.s,q).some(o=>R[o].lane===pl))a.lane=pl;break}}}}
+function newLobby(host,cfg){return{v:2,seq:(st&&st.seq||0)+1,gid:Math.random().toString(36).slice(2,9),host,phase:'lobby',cfg:Object.assign({track:'corso',custom:'.20 ^5 v4 .20 #3 s3 .15',specs:false,peloton:false,muscle:0,ai:0,breakaway:false,tour:false,stages:TOUR_PRESETS[1].st.slice(),rest:false},cfg||{},{tour:true,peloton:false,muscle:0}),round:0}}
 function seatList(){return Object.entries(seats).map(([uid,s])=>Object.assign({uid},s)).filter(s=>s&&s.name).sort((a,b)=>(a.t||0)-(b.t||0)).slice(0,6)}
 function startGame(){
  const H=seatList(),c=st.cfg;const teams=H.map((s,i)=>({k:'h',uid:s.uid,name:cleanName(s.team)||cleanName(s.name,24)||'Équipe '+(i+1),player:cleanName(s.name,24),rn:cleanName(s.rn),sn:cleanName(s.sn)}));
@@ -368,7 +371,7 @@ function endStage(){const R=st.riders,TT=st.tour;
  for(const id in R)TT.pts[id].t+=times[id];
  const fat={};for(const id in R)fat[id]=R[id].deck.concat(R[id].rec,R[id].hand).filter(c=>c==='X').length;
  TT.res.push({track:st.track.id,order,times,fat,rounds:st.round});TT.last=order;st.phase='stage'}
-const restAfter=()=>st.cfg.rest&&st.tour.n>=3?Math.floor(st.tour.n/2)-1:-1;
+const restAfter=()=>st.cfg.rest&&st.tour.n>=2?Math.floor(st.tour.n/2)-1:-1;
 function nextStage(){const TT=st.tour,R=st.riders;
  if(TT.i+1>=TT.n){finalBonus();st.phase='tourEnd';return}
  const rest=TT.i===restAfter();const lead=new Set();
@@ -810,7 +813,7 @@ function renderModal(){const M=$('#modal');if(!ui.modal){if(M.innerHTML)M.innerH
  :ui.modal==='tourrules'?`<div class="row"><h2 style="flex:1">Les règles d'un Tour</h2><button class="btn sm" data-act="closem">Fermer</button></div>
  <p>Un Tour enchaîne plusieurs étapes. Les coureurs gardent leurs cartes (et une partie de leur fatigue) d'une étape à l'autre.</p>
  <h3>Le temps de chaque étape</h3><ul class="small" style="margin:0;padding-left:20px"><li>On court chaque étape <b>jusqu'au dernier coureur</b>.</li><li>Chaque tour de jeu passé avant de franchir la ligne compte <b>1 minute</b>.</li><li>Le tour où il passe la ligne, un coureur gagne <b>10 secondes par case</b> parcourue après la ligne : 50 s sur la première case, 40 s sur la deuxième… 0 s à partir de la sixième.</li><li>Les temps s'additionnent d'une étape à l'autre : c'est le <b>classement général</b> (maillot jaune).</li></ul>
- <h3>Entre deux étapes</h3><ul class="small" style="margin:0;padding-left:20px"><li>Chaque coureur rend <b>la moitié de ses cartes Fatigue</b> (arrondi en dessous).</li><li>Toutes les cartes d'énergie jouées reviennent dans son paquet.</li><li>Avec le jour de repos, la fatigue est encore divisée par deux, sauf pour les leaders des classements.</li></ul>
+ <h3>Entre deux étapes</h3><ul class="small" style="margin:0;padding-left:20px"><li>Chaque coureur rend <b>la moitié de ses cartes Fatigue</b>.</li><li>Toutes les cartes d'énergie jouées reviennent dans son paquet.</li><li>Avec le jour de repos, la fatigue est encore divisée par deux, sauf pour les leaders des classements.</li></ul>
  <h3>Qui gagne ?</h3><ul class="small" style="margin:0;padding-left:20px"><li>Chaque étape ajoute le temps de chaque coureur à son total.</li><li>Des points de sprint (maillot vert) et de montagne (maillot à pois) se gagnent en passant les jetons sur le parcours.</li><li><b>Le coureur avec le plus petit temps total gagne le Tour</b> (maillot jaune). Le podium final est celui du classement général.</li></ul>`
  :`<div class="row"><h2 style="flex:1">Comment jouer</h2><button class="btn sm" data-act="closem">Fermer</button></div><video src="tuto.mp4" controls playsinline autoplay style="width:100%;border-radius:12px;background:#000;display:block"></video>`;
  M.innerHTML=`<div class="mbg" data-act="closem"></div><div class="mbox card" role="dialog" aria-modal="true">${body}</div>`}
@@ -871,30 +874,25 @@ function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams(
  ${mode==='local'?`<div class="row" style="flex-wrap:nowrap"><input id="np" type="text" maxlength="24" placeholder="Nom du joueur"><button class="btn" data-act="addp" ${H.length>=6?'disabled':''}>Ajouter</button></div>`:`<p class="small mute">${H.length}/6 joueurs.${isScreen()?' Ils apparaissent ici dès qu\'ils rejoignent. Ce grand écran ne joue pas : il montre le plateau.':' Les autres entrent le code sur cette même page.'}</p>`}
  </div>${host?`<div class="card grid"><div class="row" style="flex-wrap:nowrap"><h2 style="flex:1;margin:0">Réglages de la course</h2>${svBtn()}</div>
  <div><label for="gtitle" class="small mute"><b>Nom de la partie</b> (facultatif)</label><input id="gtitle" type="text" maxlength="40" value="${esc(c.title||'')}" placeholder="Ex. Le Tour des copains" ${dis}></div>
- <div><label for="fmt" class="small mute"><b>Format</b></label><select id="fmt" ${dis}><option value="one" ${!c.tour?'selected':''}>Course d'un jour</option><option value="tour" ${c.tour?'selected':''}>Tour à étapes (Grand Tour)</option></select></div>
- ${!c.tour?`<div><label for="trk" class="small mute"><b>Parcours</b> (aperçu sur le plateau)</label><select id="trk" ${dis}>${TRACKS.map(t=>`<option value="${t.id}" ${t.id===c.track?'selected':''}>${esc(t.n)}</option>`).join('')}<option value="custom" ${c.track==='custom'?'selected':''}>Parcours personnalisé</option>${String(c.track).startsWith('gen:')?`<option value="${esc(c.track)}" selected>Parcours aléatoire</option>`:''}</select>
- <p class="small mute" style="margin:6px 0 0">${tr?esc(tr.d):String(c.track).startsWith('gen:')?'Généré au hasard : regarde-le sur le plateau.':'Écris le parcours : . plat, ^ montée, v descente, # pavés, s ravitaillement, suivi du nombre de cases. Ex. .20 ^5 v4 #3 s3 .30'}</p>${host?'<button class="btn sm" data-act="gen" style="margin-top:8px">Générer un parcours aléatoire</button>':''}</div>`
- :`<div class="grid" style="gap:8px"><div class="row" style="flex-wrap:nowrap"><select id="preset" ${dis} aria-label="Tour prêt à jouer"><option value="">Choisir un tour prêt à jouer…</option>${TOUR_PRESETS.map(p=>`<option value="${p.id}">${p.n}</option>`).join('')}</select></div>
-  <ol class="rk">${c.stages.map((id,i)=>`<li style="grid-template-columns:26px minmax(0,1fr) auto"><span class="n">${i+1}</span><span>${esc(trackName(id))}${c.rest&&i===Math.floor(c.stages.length/2)-1&&c.stages.length>=3?' <span class="small mute">· puis jour de repos</span>':''}</span>${host?`<span class="row" style="gap:4px;flex-wrap:nowrap">${i?`<button class="btn sm" data-act="upst" data-i="${i}" aria-label="Monter">↑</button>`:''}<button class="btn sm" data-act="rmst" data-i="${i}" aria-label="Retirer">✕</button></span>`:''}</li>`).join('')}</ol>
-  ${host&&c.stages.length<21?`<button class="btn sm" data-act="genst">+ Étape aléatoire</button><select id="addst"><option value="">+ Ajouter une étape…</option>${TRACKS.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}<option value="custom">Parcours personnalisé</option></select>`:''}
-  <label class="chk"><input type="checkbox" id="rest" ${c.rest?'checked':''} ${dis}> Jour de repos à mi-parcours</label>
-  <div class="row"><button class="btn sm" data-act="tourrules">Règles d'un Tour</button></div></div>`}
+ <div><div class="small mute" style="margin-bottom:6px"><b>Nombre d'étapes</b></div><div class="tabs">${TOUR_PRESETS.map(p=>`<button class="btn sm ${c.stages.length===p.st.length?'red':''}" data-act="nst" data-n="${p.st.length}" ${dis}>${p.st.length}</button>`).join('')}</div><p class="small mute" style="margin:6px 0 0">Le parcours se remplit avec des étapes prêtes à jouer. Tu peux ensuite les déplacer, en retirer ou en ajouter.</p></div>
+ <div class="grid" style="gap:8px">
+  <ol class="rk">${c.stages.map((id,i)=>`<li style="grid-template-columns:26px minmax(0,1fr) auto"><span class="n">${i+1}</span><span>${esc(trackName(id))}${c.rest&&i===Math.floor(c.stages.length/2)-1&&c.stages.length>=2?' <span class="small mute">· puis jour de repos</span>':''}</span>${host?`<span class="row" style="gap:4px;flex-wrap:nowrap">${i?`<button class="btn sm" data-act="upst" data-i="${i}" aria-label="Monter">↑</button>`:''}<button class="btn sm" data-act="rmst" data-i="${i}" aria-label="Retirer">✕</button></span>`:''}</li>`).join('')}</ol>
+  ${host?`<div class="row"><button class="btn sm" data-act="rndtour">Parcours aléatoire</button><select id="addst" style="flex:1 1 180px;width:auto"><option value="">+ Ajouter une étape…</option><option value="gen">Étape aléatoire</option>${TRACKS.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}<option value="custom">Parcours personnalisé</option></select></div>`:''}
+  <label class="chk" ${c.stages.length<2?'style="opacity:.5;cursor:not-allowed"':''}><input type="checkbox" id="rest" ${c.rest&&c.stages.length>=2?'checked':''} ${dis} ${c.stages.length<2?'disabled':''}> Jour de repos à mi-parcours</label>
+  <div class="row"><button class="btn sm" data-act="tourrules">Règles d'un Tour</button></div></div>
  ${(c.tour?c.stages.includes('custom'):c.track==='custom')?`<div><label for="cust" class="small mute"><b>Parcours personnalisé</b> : . plat, ^ montée, v descente, # pavés, s ravitaillement</label><input id="cust" type="text" value="${esc(c.custom)}" ${dis} style="margin-top:6px"></div>`:''}
  <label class="chk"><input type="checkbox" id="brk" ${c.breakaway?'checked':''} ${dis}> Échappée : enchères au départ (extension Peloton)</label>
  <label class="chk"><input type="checkbox" id="specs" ${c.specs?'checked':''} ${dis}> Coureurs spécialistes (cartes spéciales du Grand Tour${c.tour?', gardés pour tout le tour':''})</label>
  <div><label for="ai" class="small mute"><b>Équipes de l'ordinateur</b> : elles choisissent leurs spécialistes et leurs cartes, et prennent de la fatigue comme un joueur</label><select id="ai" ${dis}>${[0,1,2,3,4,5].map(n=>`<option ${+c.ai===n?'selected':''}>${n}</option>`).join('')}</select>
  <details class="small" style="margin-top:6px"><summary>Comment joue l'ordinateur ?</summary>
  <p style="margin:4px 0 0">Chaque équipe de l'ordinateur reçoit en secret l'un de ${Object.keys(AISTYLES).length} styles de jeu : impossible de savoir à l'avance qui va attaquer. Après chaque course, elle compare ses résultats à ceux des joueurs humains et garde les réglages qui marchent. Entraînée sur ${AIBRAIN?(AIBRAIN.sim||0).toLocaleString('fr-FR'):'des milliers de'} courses simulées${AIBRAIN&&AIBRAIN.real?`, puis ${AIBRAIN.real} vraie${AIBRAIN.real>1?'s':''} course${AIBRAIN.real>1?'s':''} contre vous`:''}.</p></details></div>
- ${c.tour?'':`<details${c.peloton||+c.muscle?' open':''}><summary class="small">Équipes automatiques de l'extension Peloton (course d'un jour)</summary>
- <label class="chk"><input type="checkbox" id="pel" ${c.peloton?'checked':''} ${dis}> Équipe Peloton (cartes retournées au hasard, sans fatigue)</label>
- <div><label for="mus" class="small mute"><b>Équipes Muscle</b></label><select id="mus" ${dis}>${[0,1,2].map(n=>`<option ${+c.muscle===n?'selected':''}>${n}</option>`).join('')}</select></div></details>`}
- <p class="small" style="font-weight:700;color:${nb>6||nb<2?'var(--red)':'var(--mute)'}">${nb} équipe${nb>1?'s':''} au départ${nb>6?' : 6 au maximum, retire une équipe ordinateur.':nb<2?' : il en faut au moins 2 (ajoute une équipe ordinateur pour jouer seul).':'.'}${c.tour&&c.stages.length<3?' Un tour compte au moins 3 étapes.':''}</p>
- <button class="btn red" data-act="start" ${nb<2||nb>6||!H.length||(c.tour&&c.stages.length<3)?'disabled':''}>Lancer la course</button>
+ <p class="small" style="font-weight:700;color:${nb>6||nb<2?'var(--red)':'var(--mute)'}">${nb} équipe${nb>1?'s':''} au départ${nb>6?' : 6 au maximum, retire une équipe ordinateur.':nb<2?' : il en faut au moins 2 (ajoute une équipe ordinateur pour jouer seul).':'.'}${!c.stages.length?' Ajoute au moins une étape.':''}</p>
+ <button class="btn red" data-act="start" ${nb<2||nb>6||!H.length||!c.stages.length?'disabled':''}>Lancer la course</button>
  </div>`:lobbySummary()}</div>`}
-function lobbySummary(){const c=st.cfg,o=[];if(c.specs)o.push('Coureurs spécialistes');if(c.breakaway)o.push('Échappée avec enchères');if(c.tour&&c.rest&&c.stages.length>=3)o.push('Jour de repos');if(+c.ai)o.push(`${c.ai} équipe${c.ai>1?'s':''} de l'ordinateur`);if(!c.tour&&c.peloton)o.push('Équipe Peloton');if(!c.tour&&+c.muscle)o.push(`${c.muscle} équipe${c.muscle>1?'s':''} Muscle`);
+function lobbySummary(){const c=st.cfg,o=[];if(c.specs)o.push('Coureurs spécialistes');if(c.breakaway)o.push('Échappée avec enchères');if(c.rest&&c.stages.length>=2)o.push('Jour de repos');if(+c.ai)o.push(`${c.ai} équipe${c.ai>1?'s':''} de l'ordinateur`);if(!c.tour&&c.peloton)o.push('Équipe Peloton');if(!c.tour&&+c.muscle)o.push(`${c.muscle} équipe${c.muscle>1?'s':''} Muscle`);
  const tr=TRACKS.find(t=>t.id===c.track);
  return`<div class="card grid"><h2>${c.title?esc(c.title):'La course'}</h2><p class="small mute" style="margin:0">C'est l'hôte qui choisit les réglages. Ils s'affichent ici dès qu'il les change.</p>
- <div><div class="small mute"><b>Format</b></div><div class="big2">${c.tour?`Tour à étapes : ${c.stages.length} étape${c.stages.length>1?'s':''}`:"Course d'un jour"}</div></div>
+ <div><div class="small mute"><b>Format</b></div><div class="big2">${c.stages.length===1?"Course d'un jour (1 étape)":`${c.stages.length} étapes`}</div></div>
  ${c.tour?`<ol class="rk">${c.stages.map((id,i)=>`<li style="grid-template-columns:26px minmax(0,1fr)"><span class="n">${i+1}</span><span>${esc(trackName(id))}</span></li>`).join('')}</ol>`
  :`<div><div class="small mute"><b>Parcours</b></div><div class="big2">${esc(trackName(c.track))}</div>${tr?`<p class="small mute" style="margin:2px 0 0">${esc(tr.d)}</p>`:''}</div>`}
  <div><div class="small mute" style="margin-bottom:6px"><b>Options activées</b></div>${o.length?`<div class="tabs">${o.map(x=>`<span class="opt">✓ ${x}</span>`).join('')}</div>`:'<p class="small" style="margin:0">Aucune : règles de base.</p>'}</div>
@@ -998,7 +996,7 @@ function stageHTML(){const TT=st.tour,res=TT.res[TT.res.length-1],J=jerseys(),gc
  <div class="row">${isHost()?`<button class="btn red" data-act="next">${last?'Voir le classement final du Tour':'Étape suivante : '+esc(trackName(st.cfg.stages[TT.i+1]))}</button>`:'<span class="mute">L\'hôte lance l\'étape suivante.</span>'}${st.last&&st.last.frames?'<button class="btn" data-act="replay">Revoir le dernier tour</button>':''}</div></div>
  <div class="grid g2"><div class="card"><h3>Classement de l'étape</h3>${stg}</div><div class="card"><h3>Classement général ${jIco('y')}</h3>${gcl}</div>
  <div class="card"><h3>Classement par points ${jIco('g')}</h3>${cls('sp')}</div><div class="card"><h3>Classement du grimpeur ${jIco('p')}</h3>${cls('mt')}</div>
- ${stagesRecap()}${fat?`<div class="card"><h3>Fatigue pour l'étape suivante</h3><p class="small mute">Chaque coureur rend la moitié de ses cartes Fatigue (arrondi en dessous). Les cartes d'énergie jouées reviennent toutes dans le paquet.</p><ul class="rk">${fat}</ul></div>`:''}</div></div>`}
+ ${stagesRecap()}${fat?`<div class="card"><h3>Fatigue pour l'étape suivante</h3><p class="small mute">Chaque coureur rend la moitié de ses cartes Fatigue. Les cartes d'énergie jouées reviennent toutes dans le paquet.</p><ul class="rk">${fat}</ul></div>`:''}</div></div>`}
 function podiumHTML(o){const e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
  const jr=c=>`<svg viewBox="0 0 20 20"><path d="M6 2 L2 5 L4 9 L6 8 V18 H14 V8 L16 9 L18 5 L14 2 Q10 5 6 2Z" fill="${c}" stroke="rgba(0,0,0,.45)" stroke-width=".8"/></svg>`;
  const col=(p,x)=>x?`<div class="col p${p}"><div class="who">${p===1?'<div class="crown">🏆</div>':''}<div class="jr">${jr(x.col)}</div><div class="nm">${e(x.name)}</div>${x.sub?`<div class="pl">${e(x.sub)}</div>`:''}${x.val?`<span class="vl">${e(x.val)}</span>`:''}</div><div class="blk"><b>${p}</b></div></div>`:'<div class="col"></div>';
@@ -1074,7 +1072,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='replay'){if(st.last&&st.last.frames){$('#boardWrap').scrollIntoView({behavior:RM?'auto':'smooth'});playRound(st.last)}return}
  if(a==='again'){const cfg=st.cfg,h=st.host;stopAnim();st=newLobby(h,cfg);for(const u in seats){const s=seats[u];seats[u]={name:s.name,t:s.t,col:s.col}}B.anim=null;saveState();return}
  if(a==='gen'){st.cfg.track='gen:'+randomSeg();saveState();return}
- if(a==='genst'){st.cfg.stages=st.cfg.stages.concat(['gen:'+randomSeg()]).slice(0,21);saveState();return}
+ if(a==='nst'){const p=TOUR_PRESETS.find(x=>x.st.length===+b.dataset.n);if(!p)return;st.cfg.stages=p.st.slice();if(st.cfg.stages.length<2)st.cfg.rest=false;ui.svI=0;saveState();return}
+ if(a==='rndtour'){st.cfg.stages=randomTour(st.cfg.stages.length||5);ui.svI=0;saveState();return}
  if(a==='bcur'){ui.bid.rid=b.dataset.id;ui.bid.sel=null;render();return}
  if(a==='bcard'){ui.bid.sel=+b.dataset.i;render();return}
  if(a==='bplay'){const k=ui.bid;ui.reveal=null;writeSeat(k.uid,{bid:{g:st.gid,k:st.tour?st.tour.i:0,r:st.bid.r,rid:k.rid,i:k.sel}});ui.bid=null;render();return}
@@ -1088,7 +1087,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='deck'||a==='tuto'||a==='tourrules'){ui.modal=a;render();return}
  if(a==='closem'){ui.modal=null;render();return}
  if(a==='speed'){A.speed=A.speed===2?1:2;try{localStorage.setItem('fr_speed',A.speed)}catch(e){}$('#spd').textContent=A.speed===2?'×1':'×2';return}
- if(a==='rmst'){const c=st.cfg;c.stages=c.stages.filter((x,i)=>i!==+b.dataset.i);saveState();return}
+ if(a==='rmst'){const c=st.cfg;c.stages=c.stages.filter((x,i)=>i!==+b.dataset.i);if(c.stages.length<2)c.rest=false;saveState();return}
  if(a==='upst'){const c=st.cfg,i=+b.dataset.i;const a2=c.stages.slice();[a2[i-1],a2[i]]=[a2[i],a2[i-1]];c.stages=a2;saveState();return}
  if(a==='next'){ui.stView=null;if(!isHost())return;stopAnim();nextStage();B.anim=null;saveState();return}
  if(a==='askhost'){ui.confirmHost=true;render();return}
@@ -1096,7 +1095,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='takehost'){ui.confirmHost=false;st.host=me.uid;saveState();return}
 });
 document.addEventListener('change',e=>{if(!st||!isHost())return;const id=e.target.id;const c=st.cfg;
- if(id==='fmt')c.tour=e.target.value==='tour';else if(id==='preset'){const p=TOUR_PRESETS.find(x=>x.id===e.target.value);if(!p)return;c.stages=p.st.slice()}else if(id==='addst'){if(!e.target.value)return;c.stages=c.stages.concat([e.target.value]).slice(0,21)}else if(id==='rest')c.rest=e.target.checked;else if(id==='ai')c.ai=+e.target.value;else if(id==='gtitle')c.title=cleanName(e.target.value,40);else if(id==='brk')c.breakaway=e.target.checked;else if(id==='trk')c.track=e.target.value;else if(id==='cust')c.custom=e.target.value.slice(0,200);else if(id==='specs')c.specs=e.target.checked;else if(id==='pel')c.peloton=e.target.checked;else if(id==='mus')c.muscle=+e.target.value;else return;
+ if(id==='fmt')c.tour=e.target.value==='tour';else if(id==='preset'){const p=TOUR_PRESETS.find(x=>x.id===e.target.value);if(!p)return;c.stages=p.st.slice()}else if(id==='addst'){const v=e.target.value;if(!v)return;c.stages=c.stages.concat([v==='gen'?'gen:'+randomSeg():v])}else if(id==='rest')c.rest=e.target.checked;else if(id==='ai')c.ai=+e.target.value;else if(id==='gtitle')c.title=cleanName(e.target.value,40);else if(id==='brk')c.breakaway=e.target.checked;else if(id==='trk')c.track=e.target.value;else if(id==='cust')c.custom=e.target.value.slice(0,200);else if(id==='specs')c.specs=e.target.checked;else if(id==='pel')c.peloton=e.target.checked;else if(id==='mus')c.muscle=+e.target.value;else return;
  saveState()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.modal){ui.modal=null;render();return}if(e.key!=='Enter')return;if(e.target.id==='jc'){ui.joinCode=e.target.value;joinOnline()}if(e.target.id==='tt'){const b=document.querySelector('[data-act=ttok]');b&&b.click()}if(e.target.id==='np'){const b=document.querySelector('[data-act=addp]');b&&b.click()}});
 document.addEventListener('input',e=>{if(e.target.id==='jc')ui.joinCode=e.target.value;if(e.target.id==='name')me.name=e.target.value});
