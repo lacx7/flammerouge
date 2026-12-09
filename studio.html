@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio de création de parcours</title>
+<meta name="claude:search" content="Studio de création de parcours pour construire une étape de Flamme Rouge, le jeu de course cycliste : on choisit un terrain (plat, montée, descente, pavés, ravitaillement), un nombre de cases et une largeur de route, puis on voit le profil et le plateau se dessiner. On part d'une étape vierge ou on importe un parcours existant. Les parcours s'enregistrent, se proposent à l'administrateur, qui les valide dans une banque commune. Style boîte de jeu en bois et carton.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier de soirée jeu de société, ludique, clair, chaque geste visible tout de suite
+   IDEA: la table où l'on pose les tuiles de route une à une, avec la feuille de profil de l'étape
+   PICTURE: le profil de l'étape en coupe (montées, descentes, pavés) qui pousse en direct, puis le plateau
+   COLOUR and TYPE: bois brun, carton crème, rouge flamme, couleurs de terrain du jeu ; Lilita One + Nunito
+   LAYOUT: profil en tête, bande des tronçons, bandeau d'outils, plateau, puis bibliothèques */
+:root{color-scheme:light;--wood:#6a4327;--wood2:#7d5130;--woodd:#3f2614;--paper:#fbf3df;--paper2:#f1e2bd;--ink:#3b2a19;--mute:#7a644c;--line:#d9c49b;--red:#d6332b;--redd:#8f1f18;--gold:#e9a72a;--green:#4c8c34}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;background:repeating-linear-gradient(92deg,rgba(0,0,0,.05) 0 2px,transparent 2px 9px),linear-gradient(180deg,var(--wood2),var(--wood) 40%,#5c381f);min-height:100vh}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,5vw,46px)}h2{font-size:26px}h3{font-size:20px}
+.card{background:var(--paper);border-radius:16px;padding:16px;box-shadow:inset 0 0 0 2px #fff8e8,inset 0 0 0 4px var(--line),0 5px 0 #c8ad7a,0 12px 22px rgba(0,0,0,.3)}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid #b89a63;background:var(--paper2);color:var(--ink);font:800 16px Nunito,sans-serif;cursor:pointer;box-shadow:0 4px 0 #a2814a;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a2814a}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.red{background:linear-gradient(180deg,#e5473d,var(--red));border-color:var(--redd);color:#fff;box-shadow:0 4px 0 var(--redd)}
+.btn.sm{min-height:36px;padding:3px 12px;font-size:14px;box-shadow:0 3px 0 #a2814a}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input[type=text],select{min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:#fffaf0;color:var(--ink);font:700 16px Nunito,sans-serif;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.mute{color:var(--mute)}.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;padding:10px max(3vw,12px);background:linear-gradient(180deg,#4a2c17,var(--woodd));color:#fbe9c8;box-shadow:0 3px 10px rgba(0,0,0,.35);flex-wrap:wrap}
+header .brand{display:flex;align-items:center;gap:10px;font:400 24px "Lilita One",sans-serif}
+header .back{color:#fbe9c8;font-weight:800;text-decoration:none;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14)}header .who{margin-left:auto;font-size:14px;font-weight:700;background:rgba(255,255,255,.12);padding:4px 12px;border-radius:99px}
+main{max-width:1180px;margin:0 auto;padding:16px max(3vw,10px) 50px;display:grid;gap:16px}
+.draftnote{color:#f3dfbb;font-size:14px;margin:0}
+.top{display:grid;gap:12px}
+.namebar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px) auto;gap:12px;align-items:end}
+@media(max-width:640px){.namebar{grid-template-columns:minmax(0,1fr) auto}.namebar .imp{grid-column:1/-1;order:3}}
+.gauge{display:grid;gap:4px;justify-items:end}.gauge b{font:400 30px/1 "Lilita One",sans-serif}.gauge b.over{color:var(--red)}
+.meter{height:10px;width:min(240px,40vw);border-radius:99px;background:#e6d5ae;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.2)}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#7fb54c)}
+.fig{position:relative;height:clamp(190px,30vw,250px);border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#ffe9b8,#fff6df 70%);box-shadow:inset 0 0 0 3px #3b2312;cursor:pointer}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<header><div class="brand"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><rect x="5" y="3" width="2.6" height="25" rx="1.2" fill="#f3dfbb"/><path d="M7.6 4 L27 10.5 L7.6 17 Z" fill="#e3332a"/></svg>Studio de création de parcours</div><span class="who" id="who">Connexion…</span><a class="back" href="./">← Retour au jeu</a></header>
+<main>
+<section class="card top">
+ <div class="namebar"><label><span class="small mute"><b>Nom de l'étape</b></span><input id="nm" type="text" maxlength="40" placeholder="Ex. La boucle des Crêtes"></label>
+ <label class="imp"><span class="small mute"><b>Importer un parcours existant</b></span><select id="tpl"><option value="">Choisir un parcours…</option></select></label>
+ <div class="gauge"><span class="small mute">Cases posées</span><b id="cnt">0 / 72</b><span class="meter"><i id="mtr" style="width:0"></i></span></div></div>
+ <div class="fig" id="profWrap" aria-label="Profil de l'étape : touche un tronçon pour le modifier"><svg id="prof"></svg></div>
+ <p class="small mute" style="margin:0" id="hint">Touche un tronçon sur le profil ou dans la bande ci-dessous pour le modifier.</p>
+</section>
+<style>
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.chip{flex:none;scroll-snap-align:start;display:grid;gap:2px;justify-items:start;min-width:74px;padding:8px 10px;border-radius:12px;border:3px solid transparent;background:#fffaf0;box-shadow:0 3px 0 #c8ad7a;cursor:pointer;font:inherit;color:var(--ink);text-align:left}
+.chip .sw{width:100%;height:8px;border-radius:4px}.chip b{font:400 18px/1 "Lilita One",sans-serif}.chip span{font-size:13px;font-weight:700;color:var(--mute)}
+.chip.on{border-color:var(--red);background:#fff1e8;transform:translateY(-3px)}.chip.fix{cursor:default;background:#efe3c4;box-shadow:none}
+.tools{display:grid;gap:14px}
+.terr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tb{display:grid;justify-items:center;gap:4px;padding:10px 4px;border-radius:12px;border:3px solid var(--line);background:#fffaf0;cursor:pointer;font:800 14px Nunito,sans-serif;color:var(--ink);box-shadow:0 3px 0 #c8ad7a}
+.tb i{width:36px;height:22px;border-radius:6px;display:block}.tb.on{border-color:var(--red);background:#fff1e8}
+@media(max-width:560px){.terr{grid-template-columns:repeat(3,minmax(0,1fr))}.tb{font-size:13px}}
+.len{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.step{display:flex;align-items:center;border:2px solid var(--line);border-radius:12px;background:#fffaf0;overflow:hidden}
+.step button{width:46px;height:46px;border:0;background:var(--paper2);font:800 22px Nunito;cursor:pointer;color:var(--ink)}.step input{width:78px;height:46px;border:0;background:transparent;text-align:center;font:400 26px "Lilita One",sans-serif;color:var(--ink);padding:0}.step input:focus{background:#fff}
+.q{min-width:40px;height:36px;border-radius:99px;border:2px solid var(--line);background:#fffaf0;font:800 15px Nunito;cursor:pointer;color:var(--ink)}.q.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+details.wd summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;align-items:center;gap:8px}
+.seg3{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}.seg3 button{min-width:84px;height:40px;border:0;background:#fffaf0;font:800 14px Nunito;cursor:pointer;color:var(--ink)}.seg3 button.on{background:var(--ink);color:#fff}
+.params{display:grid;gap:14px;padding:14px;border-radius:14px;background:#fff6e6;box-shadow:inset 0 0 0 2px var(--line);animation:pop .18s ease-out}.pseg{display:grid;gap:14px}.params[hidden],#pSeg[hidden],#pArr[hidden]{display:none}
+@keyframes pop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.ptop{display:flex;align-items:center;gap:10px}.ptop i{width:30px;height:18px;border-radius:5px;flex:none}.ptop h3{flex:1}
+.pact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.pact .sp{flex:1}
+.chip.pend{border:3px dashed var(--red);background:#fff1e8}.tb.on{box-shadow:0 0 0 3px #ffd65a,0 3px 0 #c8ad7a}
+.lbl{font-size:13px;font-weight:800;color:var(--mute);margin-bottom:6px}
+.tdesc{font-size:14px;margin:6px 0 0;color:var(--mute)}
+</style>
+<section class="card tools" aria-label="Outils de construction">
+ <div><div class="lbl">Visualisation des tronçons, du départ à l'arrivée</div><div class="strip" id="strip"></div></div>
+ <div><div class="lbl" id="toolTitle">Choisis ton terrain</div><div class="terr" id="terr"></div><p class="tdesc" id="tdesc"></p></div>
+ <div class="params" id="params" hidden>
+ <div class="ptop"><i id="pSw"></i><h3 id="pTitle"></h3></div>
+ <div id="pSeg" class="pseg"><div><div class="lbl">Nombre de cases à la suite</div><div class="len"><div class="step"><button data-act="dec" aria-label="Une case de moins">−</button><input id="len" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" value="6" aria-label="Nombre de cases, touche pour taper un nombre"><button data-act="inc" aria-label="Une case de plus">+</button></div><span id="quick" class="small mute"></span></div></div>
+ <div><div class="lbl">Largeur de la route</div><div class="seg3" id="wsel"></div><p class="tdesc">2 files par défaut. Une route plus étroite crée des bouchons, une plus large laisse doubler.</p></div>
+ </div>
+ <div id="pArr" hidden><div class="seg3" id="asel"><button data-act="arrv" data-v="0">Sur le plat</button><button data-act="arrv" data-v="1">Au sommet</button></div><p class="tdesc" id="adesc"></p></div>
+ <div class="pact" id="mainAct"></div>
+ </div>
+ <div class="row" style="justify-content:space-between"><span></span>
+ <span class="row" style="gap:6px"><button class="btn sm" data-act="undo" id="undoB">↶ Défaire</button><button class="btn sm" data-act="fill" id="fillB">Remplir aléatoirement</button><button class="btn sm" data-act="clear">Tout effacer</button></span></div>
+</section>
+<style>
+.svb{border-radius:12px;overflow:hidden;border:6px solid #3b2312;background:#5f9a3f}.svb svg{display:block;width:100%;height:auto;max-height:70vh}
+.code{font:700 13px/1.4 ui-monospace,Menlo,monospace;background:#efe3c4;border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+.g2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+.lst{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.lst li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px;border-radius:12px;background:#f5e7c6}
+.lst .nm{font-weight:800}.lst .bar{grid-column:1/-1;display:flex;height:9px;border-radius:5px;overflow:hidden}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:99px;padding:1px 9px;background:#e6d5ae;white-space:nowrap}
+.tag.p{background:#ffe3a3}.tag.a{background:#d6eec4;color:#1f5a12}.tag.r{background:#f6d2cb;color:#8a1712}
+.banner{background:#2f1d0f;color:#fbefd5;border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+#dlg[hidden]{display:none}#dlg .bg{position:fixed;inset:0;background:rgba(30,18,8,.6);z-index:20}#dlg .box{position:fixed;z-index:21;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;display:grid;gap:12px}
+#dlg label{display:grid;gap:4px}#dlg textarea{min-height:110px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#fffaf0;color:var(--ink);font:600 16px/1.4 Nunito,sans-serif;resize:vertical;width:100%}
+.msg{grid-column:1/-1;font-size:14px;background:#fffaf0;border-radius:8px;padding:6px 10px;border-left:4px solid var(--gold);white-space:pre-wrap;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(40,24,12,.94);color:#fff6e3;padding:10px 18px;border-radius:12px;font-weight:700;display:none;z-index:9;max-width:92vw}
+</style>
+<section class="card" style="display:grid;gap:12px">
+ <div class="row" style="justify-content:space-between"><h2>L'étape sur le plateau</h2><span class="small mute" id="stats"></span></div>
+ <div class="svb" id="board"></div>
+ <details><summary class="small mute" style="cursor:pointer;font-weight:800">Code du parcours (pour le jeu)</summary><div class="code" id="code" style="margin-top:6px"></div></details>
+</section>
+<section class="card" style="display:grid;gap:12px" id="pubCard">
+ <h2>Enregistrer et proposer</h2>
+ <div id="review"></div>
+ <div class="row" id="pubAct"></div>
+ <p class="small mute" style="margin:0" id="pubNote"></p>
+</section>
+<div class="g2">
+ <section class="card"><h3>Mes parcours</h3><p class="small mute" style="margin:4px 0 0">Ils apparaissent dans « + Ajouter une étape » quand tu prépares un tour sur cet appareil.</p><ul class="lst" id="mine"></ul></section>
+ <section class="card"><h3>Banque de parcours</h3><p class="small mute" style="margin:4px 0 0">Validés par l'administrateur, proposés à tous les joueurs.</p><ul class="lst" id="bank"></ul></section>
+ <section class="card" id="adminCard" hidden><h3>Propositions à valider</h3><p class="small mute" style="margin:4px 0 0">Ouvre une proposition pour la renommer ou la retoucher, puis valide-la ou refuse-la.</p><ul class="lst" id="subs"></ul></section>
+ <section class="card" id="admLogin"><h3>Espace administrateur</h3><div id="admBox" style="margin-top:8px"></div></section>
+</div>
+</main>
+<div id="dlg" hidden><div class="bg" data-act="dlgx"></div><form class="box card" id="dlgF" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+ <div class="row"><h2 id="dlgT" style="flex:1">Proposer à l'administrateur</h2><button type="button" class="btn sm" data-act="dlgx">Fermer</button></div>
+ <label><span class="small mute"><b>Nom du parcours</b></span><input id="dN" type="text" maxlength="40" required></label>
+ <label><span class="small mute"><b>Ton pseudo</b></span><input id="dP" type="text" maxlength="24" placeholder="Ex. Bernard" required></label>
+ <label><span class="small mute"><b>Message pour l'administrateur</b> (facultatif)</span><textarea id="dM" maxlength="400" placeholder="Ex. Une étape pour les puncheurs, avec un mur pavé juste avant la flamme rouge."></textarea></label>
+ <div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-act="dlgx">Annuler</button><button type="submit" class="btn red">Envoyer la proposition</button></div>
+</form></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MAX=72,MIN=30,FINN=8,START=6,QUICK=[2,3,4,5,6,8,10,12];
+const TER={'.':{n:'Plat',c:'#4b4f55',d:'On avance de la valeur de la carte.'},'^':{n:'Montée',c:'#b8473b',d:"Une carte au-dessus de 5 s'arrête au pied ; une fois dedans, 5 au maximum. Pas d'aspiration."},'v':{n:'Descente',c:'#3b78b5',d:'Si tu pars de la descente, ta carte vaut au moins 5.'},'#':{n:'Pavés',c:'#8b6a44',d:"Pas d'aspiration sur les pavés."},'s':{n:'Ravitaillement',c:'#d9a21f',d:'Si tu en pars : carte à 4 minimum et 2 cartes Fatigue en moins.'}};
+const GAMEW={'#':1,'s':3};
+const TRACKS=[['Avenue Corso Paseo','.70'],['Firenze – Milano','.18 ^4 v3 .20 ^3 v3 .19'],['La Classicissima','.24 ^5 v4 .14 ^5 v4 .14'],['Le Col du Ballon','.14 ^12 v8 .36'],['La Haute Montagne','.26 ^6 v5 .21 ^12','^'],['Plateaux de Wallonie','.10 ^3 v3 .8 ^3 v2 .9 ^4 v3 .8 ^3 v3 .14'],['Pavés du Nord','.12 #4 .10 s3 .8 #5 .12 #4 .12'],['Ravito et mur pavé','.16 s3 .14 #3 ^4 v3 .10 s3 .14'],["L'Enfer du Nord",'.8 #4 .6 #3 .8 #5 .6 #3 .8 #4 .6 #3 .6'],['Route des Crêtes','.8 ^6 v5 .6 ^7 v6 .6 ^8 v6 .4 s3 .10']];
+const parse=(str,gw)=>{const o=[],re=/([.^v#s])(\d+)/g;let m;while((m=re.exec(str))){const t=m[1],n=+m[2],w=gw?(GAMEW[t]||2):2,l=o[o.length-1];if(l&&l.t===t&&l.w===w)l.n+=n;else o.push({t,n,w})}return o};
+const toCode=c=>c.segs.map(s=>s.t+s.n+(s.w!==2?'/'+s.w:'')).join(' ')+(c.summit?' | arrivée ^8':'');
+const total=c=>(c||C).segs.reduce((a,s)=>a+s.n,0);
+const view=()=>{const s=C.segs.map(x=>Object.assign({},x));let pk=-1;if(open){if(sel>=0){s[sel]=Object.assign({},draft);pk=sel}else{s.push(Object.assign({},draft));pk=s.length-1}}return{segs:s,summit:arr?arrD:C.summit,pk}};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let C={name:'',segs:[],summit:false,id:null};
+let sel=-1,open=false,arr=false,arrD=false,draft={t:'.',n:6,w:2},last={},hist=[],review=null;
+try{const d=JSON.parse(localStorage.getItem('pb_draft2')||'null');if(d&&Array.isArray(d.segs)){C=d;C.segs=C.segs.filter(s=>TER[s.t]&&s.n>0)}}catch(e){}
+const keep=()=>{try{localStorage.setItem('pb_draft2',JSON.stringify(C))}catch(e){}};
+const snap=()=>{hist.push(JSON.stringify(C));if(hist.length>60)hist.shift()};
+const room=i=>MAX-total()+(i>=0&&C.segs[i]?C.segs[i].n:0);
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+
+/* ---------- profil ---------- */
+function alts(c){const a=[0];for(const s of c.segs)for(let i=0;i<s.n;i++)a.push(a[a.length-1]+(s.t==='^'?1:s.t==='v'?-1:0));for(let i=0;i<FINN;i++)a.push(a[a.length-1]+(c.summit?1:0));return a}
+function drawProfile(){const s=$('#prof'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const V=view(),tot=total(V),N=MAX+FINN,a=alts(V);
+ const pl=10,pr=10,top=40,bot=30,dx=(W-pl-pr)/N;let lo=Math.min(...a),hi=Math.max(...a);if(hi-lo<12){const m=(hi+lo)/2;lo=m-6;hi=m+6}
+ const X=i=>pl+i*dx,Y=v=>top+(hi-v)/(hi-lo)*(H-top-bot),B=H-bot;let o='',lab='',i0=0;
+ o+=`<rect x="${X(tot+FINN)}" y="${top-6}" width="${Math.max(0,X(N)-X(tot+FINN))}" height="${B-top+6}" fill="rgba(122,100,76,.08)" stroke="#b89a63" stroke-dasharray="5 5" rx="6"/>`;
+ if(MAX-tot>0&&X(N)-X(tot+FINN)>70)lab+=`<text x="${(X(tot+FINN)+X(N))/2}" y="${(top+B)/2+5}" text-anchor="middle" font-size="13" font-weight="800" fill="#7a644c">encore ${MAX-tot} cases</text>`;
+ V.segs.forEach((sg,k)=>{const i1=i0+sg.n;let pts='';for(let i=i0;i<=i1;i++)pts+=`${X(i).toFixed(1)},${Y(a[i]).toFixed(1)} `;const on=k===V.pk;
+  if(on)o+=`<rect x="${X(i0)}" y="4" width="${X(i1)-X(i0)}" height="${B-4}" fill="rgba(255,214,90,.35)"/>`;
+  o+=`<polygon data-k="${k}" points="${pts}${X(i1).toFixed(1)},${B} ${X(i0).toFixed(1)},${B}" fill="${TER[sg.t].c}" ${sg.t==='#'?'fill-opacity=".95"':''} stroke="${on?'#d6332b':'rgba(255,255,255,.55)'}" stroke-width="${on?3:1}" ${on?'stroke-dasharray="7 5" fill-opacity=".75"':''}/>`;
+  if(sg.t==='#')for(let i=i0;i<i1;i++)o+=`<circle cx="${X(i+.5)}" cy="${(Y(a[i])+B)/2}" r="${Math.min(4,dx*.3)}" fill="#c4a275" pointer-events="none"/>`;
+  if(sg.w!==2)o+=`<text x="${X(i0+sg.n/2)}" y="${B-6}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" pointer-events="none">${sg.w} file${sg.w>1?'s':''}</text>`;
+  if(X(i1)-X(i0)>=16)lab+=`<text x="${X(i0+sg.n/2)}" y="${Math.min(...a.slice(i0,i1+1).map(Y))-8}" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="15" fill="${on?'#d6332b':'#3b2a19'}" pointer-events="none">${sg.n}</text>`;i0=i1});
+ let fp='';for(let i=tot;i<=tot+FINN;i++)fp+=`${X(i)},${Y(a[i])} `;o+=`<polygon points="${fp}${X(tot+FINN)},${B} ${X(tot)},${B}" data-arr="1" fill="${V.summit?'#b8473b':'#4b4f55'}" opacity="${arr?.75:.45}" ${arr?'stroke="#d6332b" stroke-width="3" stroke-dasharray="7 5"':''}/>`;
+ for(let r=0;r<8;r++)o+=`<rect x="${X(tot)-3}" y="${Y(a[tot])-34+r*4}" width="3" height="4" fill="${r%2?'#111':'#fff'}"/><rect x="${X(tot)}" y="${Y(a[tot])-34+r*4}" width="3" height="4" fill="${r%2?'#fff':'#111'}"/>`;
+ lab+=`<text x="${X(tot)+6}" y="${Y(a[tot])-24}" font-family="Lilita One,sans-serif" font-size="13" fill="#d6332b">Arrivée</text><text x="${X(0)}" y="${H-10}" font-size="12" font-weight="800" fill="#7a644c">Départ</text>`;
+ for(let k=10;k<tot;k+=10){const x=X(tot-k);if(x<50)continue;o+=`<line x1="${x}" x2="${x}" y1="${B}" y2="${B+5}" stroke="#7a644c" stroke-width="1.5"/>`;lab+=`<text x="${x}" y="${H-10}" text-anchor="middle" font-size="11" font-weight="800" fill="#7a644c">${k}</text>`}
+ o+=`<line x1="${pl}" x2="${W-pr}" y1="${B}" y2="${B}" stroke="#3b2312" stroke-width="2"/>`;
+ if(!V.segs.length)lab+=`<text x="${W/2}" y="${top+20}" text-anchor="middle" font-size="15" font-weight="800" fill="#7a644c">Touche un terrain ci-dessous pour poser ton premier tronçon</text>`;
+ s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o+lab;
+ s.onclick=e=>{const r=s.getBoundingClientRect(),i=(e.clientX-r.left-pl)/dx;let acc=0;for(let k=0;k<V.segs.length;k++){acc+=V.segs[k].n;if(i<acc){if(k<C.segs.length&&!(open&&sel<0&&k===V.pk))editSeg(k);return}}if(i<acc+FINN+1)openArr()}}
+const ro=new ResizeObserver(drawProfile);ro.observe($('#profWrap'));
+
+/* ---------- plateau (même dessin que le jeu) ---------- */
+const TS=4,f1=v=>v.toFixed(1),FILL={'.':'#4b4f55','^':'#b8473b','v':'#3b78b5','#':'url(#cob)','s':'#d9a21f'};
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hsh(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function buildT(c){let s='.'.repeat(START),w=Array(START).fill(2);for(const g of c.segs){s+=g.t.repeat(g.n);w=w.concat(Array(g.n).fill(g.w))}const F=s.length;s+=(c.summit?'^':'.').repeat(FINN);w=w.concat(Array(FINN).fill(2));return{s,w,S:START,F}}
+function geom(T,W){const q=Math.max(32,Math.min(50,W/21)),lw=q*.36,r=TS*q/Math.PI,hw=lw*1.5,pad=14;const R=Math.max(4,Math.floor((W-2*(pad+r+hw+6))/q)),per=R+TS,n=T.s.length,rows=Math.ceil(n/per);
+ const x0=(W-R*q)/2,y0=pad+hw+34,H=Math.round(y0+(rows-1)*2*r+hw+pad+34);
+ const P=s=>{const k=Math.floor(s/per),u=s-k*per,yk=y0+k*2*r,dir=k%2?-1:1;if(u<=R)return{x:dir>0?x0+u*q:x0+(R-u)*q,y:yk,tx:dir,ty:0};const a=(u-R)/TS;
+  if(dir>0){const th=-Math.PI/2+Math.PI*a;return{x:x0+R*q+r*Math.cos(th),y:yk+r+r*Math.sin(th),tx:-Math.sin(th),ty:Math.cos(th)}}const th=-Math.PI/2-Math.PI*a;return{x:x0+r*Math.cos(th),y:yk+r+r*Math.sin(th),tx:Math.sin(th),ty:-Math.cos(th)}};
+ const at=(s,l)=>{const i=Math.max(0,Math.min(n-1,Math.round(s))),k=T.w[i],off=((k-1)/2-l)*lw,c=P(s+.5);return{x:c.x-c.ty*off,y:c.y+c.tx*off,a:Math.atan2(c.ty,c.tx)*180/Math.PI}};return{q,lw,W,H,P,at,n}}
+function drawStatic(T,g){const{P,lw,q,W,H,n}=g,cw=k=>T.w[Math.max(0,Math.min(n-1,k))],rnd=rng(hsh(T.s+T.w.join('')+'|'+W));const side=(s,o)=>{const p=P(s);return[p.x-p.ty*o,p.y+p.tx*o]};
+ let o=`<defs><filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .38  0 0 0 0 .12  0 0 0 -1.7 1.15"/></filter><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter><filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter>
+ <pattern id="cob" width="8" height="7" patternUnits="userSpaceOnUse"><rect width="8" height="7" fill="#5e4630"/><rect x=".6" y=".5" width="6.8" height="2.7" rx="1.3" fill="#a8875f"/><rect x="-3.4" y="4" width="6.8" height="2.7" rx="1.3" fill="#97774f"/><rect x="4.6" y="4" width="6.8" height="2.7" rx="1.3" fill="#97774f"/></pattern>
+ <pattern id="wheat" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><rect width="9" height="9" fill="#dcc35d"/><rect width="9" height="3.5" fill="#c9aa45"/></pattern><pattern id="plow" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)"><rect width="8" height="8" fill="#a0703f"/><rect width="8" height="3" fill="#86592f"/></pattern><pattern id="meadow" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(60)"><rect width="10" height="10" fill="#7fb54c"/><rect width="10" height="4" fill="#71a643"/></pattern></defs>
+ <rect width="${W}" height="${H}" fill="#5f9a3f"/><rect width="${W}" height="${H}" filter="url(#grain)" opacity=".7"/>`;
+ const pats=['wheat','plow','meadow'];for(let i=0;i<Math.round(W*H/38000);i++){const x=rnd()*W,y=rnd()*H,w=50+rnd()*110,h=36+rnd()*70,a=-25+rnd()*50;o+=`<rect x="${f1(x-w/2)}" y="${f1(y-h/2)}" width="${f1(w)}" height="${f1(h)}" rx="9" fill="url(#${pats[Math.floor(rnd()*3)]})" stroke="#3f6e2b" stroke-width="3.5" opacity=".92" transform="rotate(${f1(a)} ${f1(x)} ${f1(y)})"/>`}
+ let i=0;while(i<n){if(T.s[i]==='^'||T.s[i]==='v'){let j=i;while(j<n&&(T.s[j]==='^'||T.s[j]==='v'))j++;const pts=[];for(let s=Math.max(0,i-1.5);s<=Math.min(n,j+1.5);s+=.5){const p=P(s);pts.push(f1(p.x)+','+f1(p.y))}
+  o+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#7a6a3a" stroke-width="${f1(lw*7)}" stroke-linecap="round" opacity=".55" filter="url(#soft)"/>`;i=j}else i++}
+ const all=[];for(let s=0;s<=n;s+=.5){const p=P(s);all.push(f1(p.x+2)+','+f1(p.y+3))}o+=`<polyline points="${all.join(' ')}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="${f1(lw*2+12)}" stroke-linejoin="round" filter="url(#sh)"/>`;
+ const poly=(i0,hw)=>{const pts=[];for(const s of[i0,i0+.5,i0+1])pts.push(side(s,hw));for(const s of[i0+1,i0+.5,i0])pts.push(side(s,-hw));return pts.map(p=>f1(p[0])+','+f1(p[1])).join(' ')};let curb='',road='',mk='';
+ for(let k=0;k<n;k++){const c=cw(k),hw=c*lw/2+2;curb+=`<polygon points="${poly(k,hw+3.5)}" fill="${T.s[k]==='s'?'#f6efe0':'#e3dccb'}"/>`;road+=`<polygon points="${poly(k,hw)}" fill="${k<T.S?'#565a60':FILL[T.s[k]]}" stroke="rgba(255,255,255,.3)" stroke-width="1"/>`;
+  for(let d=1;d<c;d++){const oo=(c/2-d)*lw,a=side(k+.18,oo),b=side(k+.82,oo);mk+=`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="rgba(255,255,255,.55)" stroke-width="1.4" stroke-dasharray="3.5 3"/>`}
+  if(T.s[k]==='^'||T.s[k]==='v'){const p=P(k+.5),ang=Math.atan2(p.ty,p.tx)*180/Math.PI,ch=`<path d="M-3 -5 L2 0 L-3 5" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2" stroke-linecap="round"/>`;mk+=`<g transform="translate(${f1(p.x)} ${f1(p.y)}) rotate(${f1(ang)})">${T.s[k]==='^'?`<g transform="translate(-3 0)">${ch}</g><g transform="translate(3 0)">${ch}</g>`:ch}</g>`}
+  if(k<T.S)for(let l=0;l<c;l++){const p=g.at(k,l);mk+=`<g transform="translate(${f1(p.x)} ${f1(p.y)}) rotate(${f1(p.a)})"><rect x="${f1(-q*.36)}" y="${f1(-lw*.4)}" width="${f1(q*.72)}" height="${f1(lw*.8)}" rx="3" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.3"/></g>`}}
+ o+=`<g>${curb}</g><g>${road}</g><g>${mk}</g>`;
+ const across=(s,col,w,dash)=>{const a=side(s,lw*1.6),b=side(s,-lw*1.6);return`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="${col}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''}/>`};
+ o+=across(T.S,'#fff',3.5)+across(T.F,'#fff',7)+across(T.F,'#111',7,'3.5 3.5');
+ const rp=[];for(let s=0;s<=n;s+=.25){const p=P(s),k=Math.min(n-1,Math.floor(s));rp.push({x:p.x,y:p.y,hw:cw(k)*lw/2+6,t:T.s[k]})}
+ const near=(x,y)=>{let b=1e9,bp=null;for(const p of rp){const d=Math.hypot(p.x-x,p.y-y)-p.hw;if(d<b){b=d;bp=p}}return[b,bp]};const items=[];
+ const sign=(s,txt,fill)=>{for(const sd of[-1,1]){const p=side(s,sd*(lw*1.55+30));if(p[0]<36||p[0]>W-36||near(p[0],p[1])[0]<12)continue;const w=txt.length*7.6+14;items.push([p[1],`<g transform="translate(${f1(p[0])} ${f1(p[1])})"><rect x="-1.5" y="0" width="3" height="12" fill="#4a2f1a"/><rect x="${f1(-w/2)}" y="-13" width="${f1(w)}" height="20" rx="5" fill="${fill}" stroke="#fff" stroke-width="2"/><text y="1.5" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="12.5" fill="#fff">${txt}</text></g>`]);return}};
+ sign(T.S,'DÉPART','#2c64c2');sign(T.F,'ARRIVÉE','#d6332b');
+ for(let k=T.S;k<T.F;k++){if((T.F-k)%10)continue;const p=side(k+.5,-(cw(k)*lw/2+14));if(near(p[0],p[1])[0]<2)continue;items.push([p[1],`<g transform="translate(${f1(p[0])} ${f1(p[1])})"><rect x="-8" y="-9" width="16" height="17" rx="5" fill="#fbf6ea" stroke="#c9b48a"/><rect x="-8" y="-9" width="16" height="5" rx="2" fill="#d6332b"/><text y="6" text-anchor="middle" font-size="8.5" font-weight="800" font-family="Nunito,sans-serif" fill="#3b2a19">${T.F-k}</text></g>`])}
+ const crowd=['#d6332b','#2c64c2','#f2c230','#ffffff','#2f8a4a','#ff7ab8'];const crowdAt=(a,b)=>{for(let s=a;s<b;s+=.17)for(const sd of[-1,1])for(let r2=0;r2<2;r2++){const k=Math.min(n-1,Math.max(0,Math.floor(s)));const p=side(s,sd*(cw(k)*lw/2+9+r2*6+rnd()*2));if(near(p[0],p[1])[0]<-1||rnd()<.25)continue;items.push([p[1],`<circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="2.7" fill="${crowd[Math.floor(rnd()*crowd.length)]}" stroke="rgba(0,0,0,.35)" stroke-width=".7"/>`])}};
+ crowdAt(Math.max(T.S,T.F-7),Math.min(n,T.F+3));for(let k=0;k<n;k++)if(T.s[k]==='^'&&T.s[k+1]!=='^'&&rnd()<.8)crowdAt(k-1,k+.6);
+ const tree=(x,y,r)=>`<ellipse cx="${f1(x+r*.35)}" cy="${f1(y+r*.45)}" rx="${f1(r)}" ry="${f1(r*.85)}" fill="rgba(0,0,0,.28)"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="#2e6a29"/><circle cx="${f1(x-r*.25)}" cy="${f1(y-r*.28)}" r="${f1(r*.62)}" fill="#3f8a35"/>`;
+ const pine=(x,y,r)=>`<path d="M${f1(x)} ${f1(y-r*1.3)} L${f1(x+r)} ${f1(y+r*.8)} L${f1(x-r)} ${f1(y+r*.8)}Z" fill="#245a2d"/><path d="M${f1(x)} ${f1(y-r*1.3)} L${f1(x+r)} ${f1(y+r*.8)} L${f1(x)} ${f1(y+r*.8)}Z" fill="#1a4522"/>`;
+ const tent=(x,y,r)=>`<rect x="${f1(x-r)}" y="${f1(y-r*.7)}" width="${f1(r*2)}" height="${f1(r*1.4)}" fill="#fff"/><path d="M${f1(x-r)} ${f1(y-r*.7)} h${f1(r*.5)} v${f1(r*1.4)} h${f1(-r*.5)}Z M${f1(x)} ${f1(y-r*.7)} h${f1(r*.5)} v${f1(r*1.4)} h${f1(-r*.5)}Z" fill="#e94b3c"/>`;
+ const sp=17;for(let y=6;y<H;y+=sp)for(let x=6;x<W;x+=sp){const px=x+rnd()*sp*.8,py=y+rnd()*sp*.8,[d,bp]=near(px,py);if(d<7)continue;const t=d<q*3.5?bp.t:'.',r0=rnd();
+  if(t==='^'||t==='v'){if(r0<.25)items.push([py,pine(px,py,5+rnd()*3)])}else if(t==='s'&&d<q*2){if(r0<.3&&d>10)items.push([py,tent(px,py,7)])}else if(r0<.13&&d>8)items.push([py,tree(px,py,5+rnd()*5)])}
+ items.sort((a,b)=>a[0]-b[0]);return o+items.map(x=>x[1]).join('')}
+let bT;function drawBoard(){clearTimeout(bT);bT=setTimeout(()=>{const T=buildT(view()),g=geom(T,1000);$('#board').innerHTML=`<svg viewBox="0 0 1000 ${g.H}" role="img" aria-label="Plateau de l'étape">${drawStatic(T,g)}</svg>`},120)}
+
+/* ---------- interface ---------- */
+const swBg=t=>t==='#'?'repeating-linear-gradient(90deg,#a8875f 0 6px,#5e4630 6px 8px)':TER[t].c;
+function renderTools(){const ed=open&&sel>=0,d=draft,mx=Math.max(1,room(ed?sel:-1));
+ $('#pSeg').hidden=arr;$('#pArr').hidden=!arr;
+ if(arr){$('#toolTitle').textContent='Choisis ton terrain';$('#terr').innerHTML=Object.entries(TER).map(([k,v])=>`<button class="tb" data-act="ter" data-t="${k}"><i style="background:${swBg(k)}"></i>${v.n}</button>`).join('');$('#tdesc').textContent='';
+  $('#params').hidden=false;$('#pSw').style.background=arrD?'#b8473b':'repeating-linear-gradient(90deg,#111 0 5px,#fff 5px 10px)';$('#pTitle').textContent="L'arrivée";
+  $('#asel').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+arrD));
+  $('#adesc').textContent=arrD?"Les 8 cases après la ligne montent : la victoire se joue en montée, à 5 cases maximum par tour.":"Les 8 cases après la ligne sont plates : place au sprint.";
+  $('#mainAct').innerHTML='<span class="sp"></span><button class="btn" data-act="cancel">Annuler</button><button class="btn red" data-act="ok">Valider</button>';$('#undoB').disabled=!hist.length;$('#fillB').disabled=total()>=MAX;return}
+ $('#toolTitle').textContent=ed?`Tronçon n°${sel+1} : change son terrain si besoin`:'Choisis ton terrain';
+ $('#terr').innerHTML=Object.entries(TER).map(([k,v])=>`<button class="tb ${open&&d.t===k?'on':''}" data-act="ter" data-t="${k}" aria-pressed="${open&&d.t===k}"><i style="background:${swBg(k)}"></i>${v.n}</button>`).join('');
+ $('#tdesc').textContent=open?TER[d.t].d:room(-1)<1?'Toutes les cases sont posées : touche un tronçon pour le modifier.':'Touche un terrain pour poser un nouveau tronçon, ou un tronçon de la visualisation pour le modifier.';
+ $('#params').hidden=!open;if(!open){$('#undoB').disabled=!hist.length;$('#fillB').disabled=total()>=MAX;return}
+ $('#pSw').style.background=swBg(d.t);$('#pTitle').textContent=ed?`Modifier le tronçon n°${sel+1}`:`Nouveau tronçon : ${TER[d.t].n.toLowerCase()}`;
+ if(document.activeElement!==$('#len'))$('#len').value=d.n;$('#quick').textContent=`${mx} cases maximum`;
+ $('#wsel').innerHTML=[1,2,3].map(w=>`<button class="${d.w===w?'on':''}" data-act="w" data-w="${w}">${w} file${w>1?'s':''}</button>`).join('');
+ $('#mainAct').innerHTML=(ed?`<button class="btn sm" data-act="left" ${sel<=0?'disabled':''} aria-label="Déplacer vers le départ">←</button><button class="btn sm" data-act="right" ${sel>=C.segs.length-1?'disabled':''} aria-label="Déplacer vers l'arrivée">→</button><button class="btn sm" data-act="dup" ${room(-1)<d.n?'disabled':''}>Dupliquer</button><button class="btn sm" data-act="del">Supprimer</button>`:'')+`<span class="sp"></span><button class="btn" data-act="cancel">Annuler</button><button class="btn red" data-act="ok" ${d.n>mx?'disabled':''}>Valider</button>`;
+ $('#undoB').disabled=!hist.length;$('#fillB').disabled=total()>=MAX}
+function renderStrip(){const st=$('#strip'),V=view();st.innerHTML=`<div class="chip fix"><span class="sw" style="background:#565a60"></span><b>Départ</b><span>${START} cases</span></div>`+V.segs.map((s,k)=>`<button class="chip ${k===V.pk?'pend':''}" data-act="pick" data-k="${k}" ${k>=C.segs.length?'tabindex="-1"':''}><span class="sw" style="background:${swBg(s.t)}"></span><b>${s.n}</b><span>${TER[s.t].n}${s.w!==2?' · '+s.w+' f.':''}</span></button>`).join('')+`<button class="chip ${arr?'pend':''}" data-act="arr"><span class="sw" style="background:${V.summit?'#b8473b':'repeating-linear-gradient(90deg,#111 0 5px,#fff 5px 10px)'}"></span><b>Arrivée</b><span>${V.summit?'au sommet':'sur le plat'}</span></button>`;
+ const on=st.querySelector('.chip.pend');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'})}
+function renderTop(){const t=total(view());$('#cnt').textContent=`${t} / ${MAX}`;$('#cnt').classList.toggle('over',t<MIN);$('#mtr').style.width=Math.min(100,t/MAX*100)+'%';if(document.activeElement!==$('#nm'))$('#nm').value=C.name||'';
+ const c=k=>C.segs.filter(s=>s.t===k).reduce((a,s)=>a+s.n,0);$('#stats').textContent=[c('^')&&c('^')+' cases de montée',c('v')&&c('v')+' de descente',c('#')&&c('#')+' de pavés',c('s')&&c('s')+' de ravitaillement'].filter(Boolean).join(' · ')||'Tout plat';
+ $('#code').textContent=toCode(C);$('#hint').textContent=open?'Aperçu en pointillés : touche « Valider » pour le poser.':t<MIN?`Il faut au moins ${MIN} cases pour enregistrer l'étape.`:'Touche un tronçon sur le profil ou dans la bande pour le modifier.'}
+function render(){renderTop();renderStrip();renderTools();drawProfile();drawBoard();renderPub();renderLists();keep()}
+function fillRandom(){const tgt=total()<70?70:MAX;let left=tgt-total();if(left<3){toast('Le parcours est déjà complet.');return}
+ const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),out=[];let prev=C.segs.length?C.segs[C.segs.length-1].t:'.',ravi=C.segs.filter(x=>x.t==='s').length;const endFlat=C.summit?0:6;let rv=0;
+ const push=(t,n)=>{n=Math.min(n,left);if(n<1)return;out.push({t,n,w:(last[t]&&last[t].w)||2});left-=n;prev=t};
+ left-=endFlat;if(!C.segs.length)push('.',R(8,14));if(prev==='^')push('v',R(2,5));
+ while(left>3){if(prev!=='.'){push('.',R(4,10));continue}const x=Math.random();
+  if(x<.6){const k=R(3,8);if(k+2>left){push('.',R(3,6));continue}push('^',k);push('v',R(2,Math.min(k,6)))}
+  else if(x<.85||ravi>=2||rv)push('#',R(2,4));else{push('s',3);ravi++;rv=1}}
+ left+=endFlat;if(left>0)push('.',left);
+ snap();open=false;sel=-1;for(const d of out){const l=C.segs[C.segs.length-1];if(l&&l.t===d.t&&l.w===d.w)l.n+=d.n;else C.segs.push(d)}render();toast(`${out.reduce((a,x)=>a+x.n,0)} cases ajoutées au hasard : touche « Défaire » pour revenir en arrière.`)}
+function closeP(){open=false;arr=false;sel=-1;render()}
+function openArr(){open=false;sel=-1;arr=true;arrD=!!C.summit;render();$('#params').scrollIntoView({block:'nearest',behavior:'smooth'})}
+function openNew(t){const r=room(-1);if(r<1){toast('Toutes les cases sont posées.');return}const l=last[t]||{n:6,w:2};draft={t,n:Math.min(l.n,r),w:l.w};sel=-1;arr=false;open=true;render()}
+function editSeg(k){arr=false;sel=k;draft=Object.assign({},C.segs[k]);open=true;render();$('#params').scrollIntoView({block:'nearest',behavior:'smooth'})}
+function change(fn){snap();fn();render()}
+
+/* ---------- données ---------- */
+let pseudo='';try{pseudo=localStorage.getItem('pb_pseudo')||''}catch(e){}
+let uid='',admin=false,adminCode='',mine=[],bank=[],subDoc={},allSubs=[],names={},online=false;
+try{uid=localStorage.getItem('fr_uid')||'';if(!uid){uid='g'+Math.random().toString(36).slice(2,10);localStorage.setItem('fr_uid',uid)}adminCode=localStorage.getItem('fr_admin')||''}catch(e){uid=uid||'g'+Math.random().toString(36).slice(2,10)}
+function lsMine(){try{return JSON.parse(localStorage.getItem('pb_mine')||'[]')}catch(e){return[]}}
+mine=lsMine();
+const api=o=>fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j});
+let wq=Promise.resolve();const write=fn=>{wq=wq.then(fn).catch(e=>toast("L'enregistrement a échoué, réessaie."));return wq};
+const byT=(a,b)=>(b.t||0)-(a.t||0),byN=(a,b)=>(a.name||'').localeCompare(b.name||'');
+async function refresh(){try{const r=await api({op:'courseLists',uid});mine=(r.mine||[]).sort(byT);bank=(r.bank||[]).sort(byN);subDoc=r.status||{};online=true;
+  const loc=lsMine();if(loc.length){for(const m of loc)await api({op:'courseSet',uid,cid:m.id,value:m});try{localStorage.removeItem('pb_mine')}catch(e){}return refresh()}}
+ catch(e){online=false;mine=lsMine()}
+ if(admin){try{allSubs=((await api({op:'subList',admin:adminCode})).items||[]).sort(byT)}catch(e){}}
+ $('#who').textContent=online?(admin?'Administrateur':'Joueur'):'Hors ligne : parcours gardés sur cet appareil';$('#adminCard').hidden=!admin;render()}
+async function init(){if(adminCode){try{admin=!!(await api({op:'adminCheck',admin:adminCode})).ok}catch(e){}}await refresh()}
+function renderAdm(){const b=$('#admBox');if(!b||b.contains(document.activeElement))return;b.innerHTML=admin?'<p class="small" style="margin:0 0 8px">Tu es connecté en administrateur sur cet appareil.</p><button class="btn sm" data-act="admout">Se déconnecter</button>'
+ :'<p class="small mute" style="margin:0 0 8px">Réservé à l\'administrateur du jeu : entre ton code secret pour valider les propositions.</p><div class="row" style="flex-wrap:nowrap"><input id="admC" type="password" autocomplete="off" placeholder="Code secret"><button class="btn" data-act="admin">Entrer</button></div>'}
+async function adminLogin(){const c=($('#admC')&&$('#admC').value||'').trim();if(!c)return;try{const ok=(await api({op:'adminCheck',admin:c})).ok;if(!ok){toast('Code incorrect.');return}admin=true;adminCode=c;try{localStorage.setItem('fr_admin',c)}catch(e){}$('#admBox').innerHTML='';toast('Espace administrateur ouvert ✓');refresh()}catch(e){toast('Serveur injoignable, réessaie.')}}
+const clean=c=>({name:String(c.name||'').trim().slice(0,40)||'Étape sans nom',segs:c.segs.map(s=>({t:s.t,n:s.n,w:s.w})),summit:!!c.summit});
+async function saveMine(){if(total()<MIN){toast(`Il faut au moins ${MIN} cases.`);return null}const id=C.id&&mine.some(m=>m.id===C.id)?C.id:newId();C.id=id;const doc=Object.assign(clean(C),{t:Date.now()});
+ if(online){mine=[Object.assign({id},doc)].concat(mine.filter(m=>m.id!==id));await write(()=>api({op:'courseSet',uid,cid:id,value:doc}))}else{mine=[Object.assign({id},doc)].concat(lsMine().filter(m=>m.id!==id));try{localStorage.setItem('pb_mine',JSON.stringify(mine))}catch(e){}}
+ render();return id}
+function submit(){if(total()<MIN){toast(`Il faut au moins ${MIN} cases.`);return}if(!online){toast('Il faut être connecté pour proposer un parcours.');return}
+ $('#dN').value=C.name||'';$('#dP').value=pseudo;$('#dM').value='';$('#dlg').hidden=false;setTimeout(()=>$(C.name?(pseudo?'#dM':'#dP'):'#dN').focus(),0)}
+$('#dlgF').addEventListener('submit',e=>{e.preventDefault();const n=$('#dN').value.trim(),ps=$('#dP').value.trim();if(!n||!ps)return;C.name=n.slice(0,40);pseudo=ps.slice(0,24);try{localStorage.setItem('pb_pseudo',pseudo)}catch(x){}$('#dlg').hidden=true;sendSub(pseudo,$('#dM').value.trim().slice(0,400))});
+async function sendSub(ps,msg){const id=await saveMine();if(!id)return;await write(()=>api({op:'subSend',uid,cid:id,value:clean(C),pseudo:ps,msg}));await refresh();toast("Parcours proposé à l'administrateur ✓")}
+async function approve(){const r=review;const id=r.bank||r.cid;const doc=clean(C);
+ await write(async()=>{await api({op:'bankSet',admin:adminCode,cid:id,value:doc,by:r.pseudo||''});if(r.key)await api({op:'subStatus',admin:adminCode,key:r.key,status:'approved',name:doc.name})});toast(r.bank?'Banque mise à jour ✓':'Parcours ajouté à la banque ✓');review=null;refresh()}
+async function refuse(){const r=review;await write(()=>api({op:'subStatus',admin:adminCode,key:r.key,status:'rejected'}));toast('Proposition refusée');review=null;refresh()}
+async function unbank(){const r=review;await write(()=>api({op:'bankDel',admin:adminCode,cid:r.bank}));toast('Retiré de la banque');review=null;refresh()}
+function load(o,rv){snap();C={name:o.name||'',segs:(o.segs||[]).map(s=>({t:s.t,n:+s.n,w:+s.w||2})).filter(s=>TER[s.t]&&s.n>0),summit:!!o.summit,id:rv?null:o.id||null};review=rv||null;sel=-1;open=false;arr=false;render();scrollTo({top:0,behavior:'smooth'})}
+const ST={pending:['p','proposé'],approved:['a','validé'],rejected:['r','refusé']};
+const bar=c=>`<span class="bar">${(c.segs||[]).map(s=>`<i style="flex:${+s.n||1};background:${TER[s.t]?TER[s.t].c:'#999'}"></i>`).join('')}</span>`;
+function renderPub(){const t=total(),ok=t>=MIN;
+ if(review){$('#review').innerHTML=`<div class="banner"><b>${review.bank?'Tu modifies un parcours de la banque.':`Proposition de ${esc(review.pseudo||names[review.author]||'un joueur')}`}</b>${review.msg?`<span class="msg" style="color:var(--ink)">${esc(review.msg)}</span>`:''}<span class="small">Change le nom ou les tronçons ci-dessus, puis ${review.bank?'mets la banque à jour':'valide ou refuse'}.</span></div>`;
+  $('#pubAct').innerHTML=`<button class="btn red" data-act="approve" ${ok?'':'disabled'}>${review.bank?'Mettre à jour la banque':'Valider dans la banque'}</button>${review.bank?'<button class="btn" data-act="unbank">Retirer de la banque</button>':'<button class="btn" data-act="refuse">Refuser</button>'}<button class="btn sm" data-act="endrev">Quitter sans rien changer</button>`;$('#pubNote').textContent='';return}
+ $('#review').innerHTML='';const st=C.id&&subDoc[C.id]&&ST[subDoc[C.id].status];
+ $('#pubAct').innerHTML=`<button class="btn" data-act="save" ${ok?'':'disabled'}>${C.id&&mine.some(m=>m.id===C.id)?'Enregistrer les changements':'Enregistrer dans mes parcours'}</button><button class="btn red" data-act="submit" ${ok&&online?'':'disabled'}>${st&&st[0]==='p'?'Renvoyer la proposition':"Proposer à l'administrateur"}</button><button class="btn sm" data-act="new">Nouvelle étape</button>`;
+ $('#pubNote').textContent=!ok?`Encore ${MIN-t} case${MIN-t>1?'s':''} à poser pour pouvoir enregistrer (entre ${MIN} et ${MAX} cases).`:st?`Cette étape est ${st[1]} par l'administrateur.`:online?"L'administrateur peut la renommer ou la retoucher avant de la mettre dans la banque.":'Hors ligne : enregistrement sur cet appareil seulement.'}
+function renderLists(){
+ $('#mine').innerHTML=mine.length?mine.map(m=>{const s=subDoc[m.id]&&ST[subDoc[m.id].status];return`<li><span><span class="nm">${esc(m.name)}</span> ${s?`<span class="tag ${s[0]}">${s[1]}</span>`:''}<br><span class="small mute">${total(m)} cases${m.summit?' · arrivée au sommet':''}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-act="open" data-id="${esc(m.id)}">Ouvrir</button><button class="btn sm" data-act="rm" data-id="${esc(m.id)}" aria-label="Supprimer">✕</button></span>${bar(m)}</li>`}).join(''):'<li class="small mute" style="display:block">Aucun parcours enregistré pour l\'instant.</li>';
+ $('#bank').innerHTML=bank.length?bank.map(b=>`<li><span><span class="nm">${esc(b.name)}</span><br><span class="small mute">${total(b)} cases${b.summit?' · arrivée au sommet':''}</span></span><span class="row" style="gap:6px"><button class="btn sm" data-act="bopen" data-id="${esc(b.id)}">${admin?'Modifier':'Ouvrir une copie'}</button></span>${bar(b)}</li>`).join(''):`<li class="small mute" style="display:block">${online?'La banque est vide : les parcours validés apparaîtront ici.':'La banque se charge quand tu es connecté.'}</li>`;
+ if(admin){const p=allSubs.filter(x=>x.status==='pending');$('#subs').innerHTML=p.length?p.map(x=>`<li><span><span class="nm">${esc(x.name)}</span><br><span class="small mute">par ${esc(x.pseudo||names[x.author]||'un joueur')} · ${total(x)} cases</span></span><button class="btn sm red" data-act="sopen" data-a="${esc(x.author)}" data-c="${esc(x.cid)}">Examiner</button>${x.msg?`<span class="msg">${esc(x.msg)}</span>`:''}${bar(x)}</li>`).join(''):'<li class="small mute" style="display:block">Aucune proposition en attente.</li>'}
+ renderTpl();renderAdm();if(0)$('#mock').innerHTML=`<option>+ Ajouter une étape…</option><option>Étape aléatoire</option><optgroup label="Mes parcours">${mine.map(m=>`<option>${esc(m.name)}</option>`).join('')||'<option disabled>(aucun)</option>'}</optgroup><optgroup label="Banque de parcours">${bank.map(b=>`<option>${esc(b.name)}</option>`).join('')}${TRACKS.map(t=>`<option>${esc(t[0])}</option>`).join('')}</optgroup>`}
+function renderTpl(){$('#tpl').innerHTML=`<option value="">Choisir un parcours…</option><optgroup label="Parcours du jeu">${TRACKS.map((t,i)=>`<option value="g:${i}">${esc(t[0])}</option>`).join('')}</optgroup>${mine.length?`<optgroup label="Mes parcours">${mine.map(m=>`<option value="m:${esc(m.id)}">${esc(m.name)}</option>`).join('')}</optgroup>`:''}${bank.length?`<optgroup label="Banque de parcours">${bank.map(b=>`<option value="b:${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`:''}`}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,ed=open&&sel>=0;
+ const setN=n=>{draft.n=Math.max(1,Math.min(n,Math.max(1,room(ed?sel:-1))));render()};
+ if(a==='ter'){if(!open||arr)openNew(b.dataset.t);else{if(!ed){const l=last[b.dataset.t];if(l)draft.w=l.w}draft.t=b.dataset.t;render()}}
+ else if(a==='w'){draft.w=+b.dataset.w;render()}
+ else if(a==='inc')setN(draft.n+1);else if(a==='dec')setN(draft.n-1);
+ else if(a==='ok'&&arr){snap();C.summit=arrD;closeP()}
+ else if(a==='arr'){if(arr)closeP();else openArr()}
+ else if(a==='arrv'){arrD=b.dataset.v==='1';render()}
+ else if(a==='ok'){const d=Object.assign({},draft);if(d.n<1||d.n>room(ed?sel:-1))return;snap();last[d.t]={n:d.n,w:d.w};if(ed)C.segs[sel]=d;else{const l=C.segs[C.segs.length-1];if(l&&l.t===d.t&&l.w===d.w)l.n+=d.n;else C.segs.push(d)}closeP()}
+ else if(a==='cancel')closeP();
+ else if(a==='fill')fillRandom();
+ else if(a==='pick'){const k=+b.dataset.k;if(k>=C.segs.length)return;if(open&&sel===k)closeP();else editSeg(k)}
+ else if(a==='del'){snap();C.segs.splice(sel,1);closeP()}
+ else if(a==='dup'){snap();C.segs[sel]=Object.assign({},draft);C.segs.splice(sel+1,0,Object.assign({},draft));closeP()}
+ else if(a==='left'||a==='right'){const j=sel+(a==='left'?-1:1);snap();[C.segs[sel],C.segs[j]]=[C.segs[j],C.segs[sel]];sel=j;render()}
+ else if(a==='undo'){if(!hist.length)return;C=JSON.parse(hist.pop());open=false;arr=false;sel=-1;render()}
+ else if(a==='clear')change(()=>{C.segs=[];sel=-1;open=false})
+ else if(a==='new'){load({name:'',segs:[],summit:false})}
+ else if(a==='save')saveMine().then(id=>id&&toast('Enregistré dans tes parcours ✓'));
+ else if(a==='submit')submit();
+ else if(a==='admin')adminLogin();
+ else if(a==='admout'){admin=false;adminCode='';try{localStorage.removeItem('fr_admin')}catch(e){}review=null;refresh()}
+ else if(a==='dlgx')$('#dlg').hidden=true;
+ else if(a==='open'){const m=mine.find(x=>x.id===b.dataset.id);if(m)load(m)}
+ else if(a==='rm'){const id=b.dataset.id;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Sûr ?';return}if(online){mine=mine.filter(m=>m.id!==id);write(()=>api({op:'courseDel',uid,cid:id})).then(refresh)}else{mine=mine.filter(m=>m.id!==id);try{localStorage.setItem('pb_mine',JSON.stringify(mine))}catch(e){}render()}if(C.id===id)C.id=null}
+ else if(a==='bopen'){const x=bank.find(y=>y.id===b.dataset.id);if(x)load(x,admin?{bank:x.id}:null)}
+ else if(a==='sopen'){const x=allSubs.find(y=>y.author===b.dataset.a&&y.cid===b.dataset.c);if(x)load(x,{author:x.author,cid:x.cid,key:x.key,pseudo:x.pseudo,msg:x.msg})}
+ else if(a==='approve')approve();else if(a==='refuse')refuse();else if(a==='unbank')unbank();
+ else if(a==='endrev'){review=null;render()}});
+const lenMax=()=>Math.max(1,room(open&&sel>=0?sel:-1));
+$('#len').addEventListener('focus',e=>e.target.select());
+$('#len').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v;const n=parseInt(v,10);if(n>=1){draft.n=Math.min(n,lenMax());if(n>draft.n)e.target.value=draft.n;render()}});
+$('#len').addEventListener('blur',e=>{e.target.value=draft.n});
+$('#len').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();const ok=document.querySelector('[data-act=ok]');ok&&ok.click()}});
+$('#nm').addEventListener('input',e=>{C.name=e.target.value.slice(0,40);keep();renderTop()});
+$('#tpl').addEventListener('change',e=>{const v=e.target.value,k=v.slice(0,1),id=v.slice(2);e.target.value='';if(!v)return;
+ if(k==='g'){const t=TRACKS[+id];if(t)load({name:t[0]+' (ma version)',segs:parse(t[1],true),summit:t[2]==='^'})}
+ else if(k==='m'){const m=mine.find(x=>x.id===id);if(m)load(m)}
+ else if(k==='b'){const b=bank.find(x=>x.id===id);if(b)load({name:b.name+' (ma version)',segs:b.segs,summit:b.summit})}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='admC'){adminLogin();return}if(e.key==='Escape'&&!$('#dlg').hidden){$('#dlg').hidden=true;return}if(e.key==='Escape'&&(open||arr)){closeP();return}if((e.ctrlKey||e.metaKey)&&e.key==='z'&&e.target.tagName!=='INPUT'){e.preventDefault();$('#undoB').click()}});
+render();init();
+}
+</script>
+</body>
+</html>

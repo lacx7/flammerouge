@@ -33,7 +33,7 @@ header .meta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:
 @media(max-width:760px){.home{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "go" "info"}}
 .lead{font-size:20px;font-weight:700;line-height:1.35;margin:8px 0 0}
 .modes{display:grid;gap:12px}.mode{display:grid;gap:4px;text-align:left;padding:16px 18px;border-radius:14px;border:2px solid #b89a63;background:#fffaf0;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 #a2814a;font:inherit}
-.mode b{font:400 24px "Lilita One",sans-serif;color:var(--red)}.mode span{font-size:15px;color:var(--mute)}.mode:active{transform:translateY(3px);box-shadow:0 1px 0 #a2814a}.mode:hover{border-color:var(--red)}
+.mode b{font:400 24px "Lilita One",sans-serif;color:var(--red)}a.mode{text-decoration:none}.mode.studio{background:linear-gradient(135deg,#fffaf0 60%,#f6e2b8)}.mode span{font-size:15px;color:var(--mute)}.mode:active{transform:translateY(3px);box-shadow:0 1px 0 #a2814a}.mode:hover{border-color:var(--red)}
 .fl2{display:grid;gap:4px}.fl2 span{font-size:14px;font-weight:800;color:var(--mute)}
 body.screenlobby main{order:0}body.screenlobby #boardWrap{order:3}body.phone #boardWrap{display:none!important}body.phone.showboard #boardWrap{display:block!important}
 body.screen .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,27vw);align-items:start}
@@ -215,14 +215,18 @@ function randomSeg(){const r=()=>Math.random();let out=[],n=0;const add=(c,k)=>{
  if(r()<.25)out.push('^'+(4+Math.floor(r()*8)));return out.join(' ')}
 function randomTour(n){const pool=shuffle(TRACKS.map(t=>t.id));const out=[];for(let i=0;i<n;i++)out.push(Math.random()<.5&&pool.length?pool.pop():'gen:'+randomSeg());
  const isG=x=>x.startsWith('gen:');if(n>=2&&!out.some(isG))out[Math.floor(Math.random()*n)]='gen:'+randomSeg();if(n>=2&&out.every(isG)&&pool.length)out[Math.floor(Math.random()*n)]=pool.pop();return out}
-const trackName=id=>id==='custom'?'Parcours personnalisé':String(id).startsWith('gen:')?'Parcours aléatoire':(TRACKS.find(t=>t.id===id)||TRACKS[0]).n;
-const parseSeg=s=>{const out=[];const re=/([.^v#s])\s*(\d+)/g;let m;while((m=re.exec(s||''))){const n=Math.min(150,+m[2]);for(let i=0;i<n;i++){if(m[1]==='o'){if(i>=4)break;out.push('.','.','.','r','r','r','r','r')}else out.push(m[1])}}return out};
-function trackDef(id,custom){if(id==='custom')return{seg:custom||'.60',fin:'.8'};if(String(id).startsWith('gen:'))return{seg:id.slice(4),fin:'.8'};return TRACKS.find(t=>t.id===id)||TRACKS[0]}
-function buildTrack(id,custom,nR){const d=trackDef(id,custom);let race=parseSeg(d.seg).slice(0,150);while(race.length&&race[race.length-1]==='r')race.pop();if(race.length<20)race=race.concat(Array(20-race.length).fill('.'));let fin=parseSeg(d.fin).slice(0,10);if(fin.length<6)fin=Array(8).fill('.');const S=Math.max(5,Math.ceil(nR/2));return{s:'.'.repeat(S)+race.join('')+fin.join(''),S,F:S+race.length,id}}
+const csDec=id=>{try{return JSON.parse(decodeURIComponent(String(id).slice(3)))}catch(e){return null}};
+const csId=c=>'cs:'+encodeURIComponent(JSON.stringify({n:c.name,s:(c.segs||[]).map(x=>x.t+x.n+'/'+x.w).join(' '),f:c.summit?'^8':'.8'}));
+const trackName=id=>String(id).startsWith('cs:')?((csDec(id)||{}).n||'Parcours du Studio'):id==='custom'?'Parcours personnalisé':String(id).startsWith('gen:')?'Parcours aléatoire':(TRACKS.find(t=>t.id===id)||TRACKS[0]).n;
+const parseSegW=s=>{const c=[],w=[];const re=/([.^v#s])\s*(\d+)(?:\/([123]))?/g;let m;while((m=re.exec(s||''))){const n=Math.min(150,+m[2]),k=m[3]?+m[3]:cap(m[1]);for(let i=0;i<n;i++){c.push(m[1]);w.push(k)}}return{c,w}};
+const parseSeg=s=>parseSegW(s).c;
+function trackDef(id,custom){if(String(id).startsWith('cs:')){const d=csDec(id);return d?{seg:String(d.s||'.60'),fin:String(d.f||'.8')}:{seg:'.60',fin:'.8'}}if(id==='custom')return{seg:custom||'.60',fin:'.8'};if(String(id).startsWith('gen:'))return{seg:id.slice(4),fin:'.8'};return TRACKS.find(t=>t.id===id)||TRACKS[0]}
+function buildTrack(id,custom,nR){const d=trackDef(id,custom);const P=parseSegW(d.seg);let race=P.c.slice(0,150),rw=P.w.slice(0,150);if(race.length<20){const k=20-race.length;race=race.concat(Array(k).fill('.'));rw=rw.concat(Array(k).fill(2))}const Q=parseSegW(d.fin);let fin=Q.c.slice(0,10),fw=Q.w.slice(0,10);if(fin.length<6){fin=Array(8).fill('.');fw=Array(8).fill(2)}const S=Math.max(5,Math.ceil(nR/2));return{s:'.'.repeat(S)+race.join('')+fin.join(''),w:Array(S).fill(2).concat(rw,fw),S,F:S+race.length,id}}
 const stageTrackId=()=>st.cfg.tour?st.cfg.stages[st.tour?st.tour.i:0]:st.cfg.track;
 const cap=ch=>ch==='#'?1:ch==='s'?3:2;
+const cw=(T,k)=>(T.w&&T.w[k])||cw(T,k);
 const RBC={};function rbA(T,s){let m=RBC[T.s];if(!m){m=RBC[T.s]=[];let i=0;while(i<T.s.length){if(T.s[i]==='r'){for(let k=0;k<5;k++)m[i+k]=i;i+=5}else i++}}return m[s]===undefined?-1:m[s]}
-function LN(s){const T=st.track,ch=T.s[s];if(ch===undefined||s<0)return[];if(ch==='r')return(s-rbA(T,s))%2===0?[0,1]:[1];return ch==='#'?[0]:ch==='s'?[0,1,2]:[0,1]}
+function LN(s){const T=st.track,ch=T.s[s];if(ch===undefined||s<0)return[];if(ch==='r')return(s-rbA(T,s))%2===0?[0,1]:[1];const k=cw(T,s);return k===1?[0]:k===3?[0,1,2]:[0,1]}
 function nxt(s,l){const T=st.track;if(T.s[s]==='r'){const a=rbA(T,s);if(l===0){const n=s+2;return n<=a+4?[{s:n,l:0}]:[{s:a+5,l:null}]}return s+1<=a+4?[{s:s+1,l:1}]:[{s:a+5,l:null}]}
  if(s+1>=T.s.length)return[];if(T.s[s+1]==='r')return[{s:s+1,l:0},{s:s+1,l:1}];return[{s:s+1,l:null}]}
 function prog(id){const r=st.riders[id],T=st.track;if(r.sq>=0&&T.s[r.sq]==='r'&&r.lane===0){const a=rbA(T,r.sq);return a+4-(a+4-r.sq)/2}return r.sq}
@@ -519,7 +523,7 @@ function remoteDb(){
  const start=code=>{const p=P(code);if(!p.t){p.t=setInterval(()=>{if(!document.hidden)tick(code)},1500);tick(code)}else if(p.ver>=0)fire(p)};
  const stop=code=>{const p=polls[code];if(p&&!p.g.size&&!p.s.size){clearInterval(p.t);delete polls[code]}};
  const parse=path=>{const a=path.split('/');return{code:a[1],uid:a[3]||null}};
- return{brainGet:async()=>(await api({op:'getBrain'})).value,brainSet:async v=>{await api({op:'setBrain',value:v})},doc(path){const{code,uid}=parse(path);return{
+ return{courseLists:uid=>api({op:'courseLists',uid}),brainGet:async()=>(await api({op:'getBrain'})).value,brainSet:async v=>{await api({op:'setBrain',value:v})},doc(path){const{code,uid}=parse(path);return{
    async get(){const r=await api(uid?{op:'getSeat',code,uid}:{op:'getGame',code});return{exists:!!r.value,data:()=>r.value?clone(r.value):undefined}},
    async set(v){const p=P(code);p.wgen++;await api({op:uid?'setSeat':'setGame',code,uid,value:v});p.wgen++;tick(code)},
    async delete(){if(uid){P(code).wgen++;await api({op:'delSeat',code,uid});tick(code)}},
@@ -573,7 +577,7 @@ function geom(T,W){const q=Math.max(32,Math.min(50,W/21)),lw=q*.36,r=TS*q/Math.P
  const bump=u=>{const a=Math.floor(u);const i=Math.max(0,Math.min(n-1,a));if(T.s[i]!=='r')return 0;const a0=rbA(T,i);return Math.sin(Math.PI*Math.max(0,Math.min(1,(u-a0)/5)))*lw*1.9};
  const at=(s,l)=>{const i=Math.max(0,Math.min(n-1,Math.round(s)));let u=s+.5,off;
   if(T.s[i]==='r'&&l>=0){const a0=rbA(T,i);if(l===0){u=a0+((s-a0)/2+.5)*5/3;off=lw*.5}else off=-(lw*.5+bump(u))}
-  else{const k=cap(T.s[i]);off=l<0?(k/2+.75+(-l-1)*.85)*lw:((k-1)/2-l)*lw}
+  else{const k=cw(T,i);off=l<0?(k/2+.75+(-l-1)*.85)*lw:((k-1)/2-l)*lw}
   const c=P(u);return{x:c.x-c.ty*off,y:c.y+c.tx*off,a:Math.atan2(c.ty,c.tx)*180/Math.PI}};
  return{q,lw,W,H,P,at,n,bump}}
 const FILL={'z':'#4b4f55','.':'#4b4f55','^':'#b8473b','v':'#3b78b5','#':'url(#cob)','s':'#d9a21f'};
@@ -604,7 +608,7 @@ function drawStatic(T,g){const{P,lw,q,W,H,n}=g;const rnd=rng(hsh(T.s+'|'+W));
  o+=`<polyline points="${all.join(' ')}" fill="none" stroke="rgba(0,0,0,.4)" stroke-width="${f1(lw*2+12)}" stroke-linejoin="round" filter="url(#sh)"/>`;
  const poly=(i0,hw)=>{const pts=[];for(const s of[i0,i0+.5,i0+1])pts.push(side(s,hw));for(const s of[i0+1,i0+.5,i0])pts.push(side(s,-hw));return pts.map(p=>f1(p[0])+','+f1(p[1])).join(' ')};
  let curb='',road='',tex='',mk='';
- for(let k=0;k<n;k++){if(T.s[k]==='r')continue;const c=cap(T.s[k]),hw=c*lw/2+2;
+ for(let k=0;k<n;k++){if(T.s[k]==='r')continue;const c=cw(T,k),hw=c*lw/2+2;
   curb+=`<polygon points="${poly(k,hw+3.5)}" fill="${T.s[k]==='s'?'#f6efe0':'#e3dccb'}"/>`;
   road+=`<polygon points="${poly(k,hw)}" fill="${k<T.S?'#565a60':FILL[T.s[k]]}" stroke="rgba(255,255,255,.3)" stroke-width="1"/>`;
   if(T.s[k]!=='#')tex+=`<polygon points="${poly(k,hw)}" fill="#fff"/>`;
@@ -629,17 +633,17 @@ function drawStatic(T,g){const{P,lw,q,W,H,n}=g;const rnd=rng(hsh(T.s+'|'+W));
  const fr=T.F-6;if(fr>T.S){const p=P(fr),pa=side(fr,lw*1.9),pb=side(fr,-lw*1.9);o+=`<line x1="${f1(pa[0])}" y1="${f1(pa[1])}" x2="${f1(pb[0])}" y2="${f1(pb[1])}" stroke="#2a1a0e" stroke-width="1.5" opacity=".8"/><path d="M${f1(p.x-p.ty*lw*.8)} ${f1(p.y+p.tx*lw*.8)} L${f1(p.x+p.tx*lw*1.1)} ${f1(p.y+p.ty*lw*1.1)} L${f1(p.x+p.ty*lw*.8)} ${f1(p.y-p.tx*lw*.8)} Z" fill="#e3262f" stroke="#7d120d" stroke-width="1.2" opacity=".92"/>`;
   for(const pp of[pa,pb])o+=`<circle cx="${f1(pp[0])}" cy="${f1(pp[1])}" r="3" fill="#2a1a0e"/>`}
  // échantillons de route
- const rp=[];for(let s=0;s<=n;s+=.25){const p=P(s),k=Math.min(n-1,Math.floor(s));const b=T.s[k]==='r'?g.bump(s):0;rp.push({x:p.x+p.ty*b*.5,y:p.y-p.tx*b*.5,hw:(T.s[k]==='r'?lw+b*.5+4:cap(T.s[k])*lw/2)+6,t:T.s[k],k})}
+ const rp=[];for(let s=0;s<=n;s+=.25){const p=P(s),k=Math.min(n-1,Math.floor(s));const b=T.s[k]==='r'?g.bump(s):0;rp.push({x:p.x+p.ty*b*.5,y:p.y-p.tx*b*.5,hw:(T.s[k]==='r'?lw+b*.5+4:cw(T,k)*lw/2)+6,t:T.s[k],k})}
  const near=(x,y)=>{let b=1e9,bp=null;for(const p of rp){const d=Math.hypot(p.x-x,p.y-y)-p.hw;if(d<b){b=d;bp=p}}return[b,bp]};
  const items=[];
  const sign=(s,txt,fill)=>{for(const sd of[-1,1]){const p=side(s,sd*(lw*1.55+30));if(p[0]<36||p[0]>W-36||near(p[0],p[1])[0]<12)continue;const w=txt.length*7.6+14;
    items.push([p[1],`<g transform="translate(${f1(p[0])} ${f1(p[1])})"><rect x="-1.5" y="0" width="3" height="12" fill="#4a2f1a"/><rect x="${f1(-w/2+2)}" y="-11" width="${f1(w)}" height="20" rx="5" fill="rgba(0,0,0,.3)"/><rect x="${f1(-w/2)}" y="-13" width="${f1(w)}" height="20" rx="5" fill="${fill}" stroke="#fff" stroke-width="2"/><text y="1.5" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="12.5" fill="#fff">${txt}</text></g>`]);return}};
  sign(T.S,'DÉPART','#2c64c2');sign(T.F,'ARRIVÉE','#d6332b');if(fr>T.S+4)sign(fr,'FLAMME ROUGE','#b3261e');
  // bornes
- for(let k=T.S;k<T.F;k++){if((T.F-k)%10||T.F-k===0)continue;const p=side(k+.5,-(cap(T.s[k])*lw/2+14));if(near(p[0],p[1])[0]<2)continue;items.push([p[1],`<g transform="translate(${f1(p[0])} ${f1(p[1])})"><rect x="-8" y="-8" width="16" height="17" rx="5" fill="rgba(0,0,0,.3)" transform="translate(1.5 2)"/><rect x="-8" y="-9" width="16" height="17" rx="5" fill="#fbf6ea" stroke="#c9b48a" stroke-width="1"/><rect x="-8" y="-9" width="16" height="5" rx="2" fill="#d6332b"/><text y="6" text-anchor="middle" font-size="8.5" font-weight="800" font-family="Nunito,sans-serif" fill="#3b2a19">${T.F-k}</text></g>`])}
+ for(let k=T.S;k<T.F;k++){if((T.F-k)%10||T.F-k===0)continue;const p=side(k+.5,-(cw(T,k)*lw/2+14));if(near(p[0],p[1])[0]<2)continue;items.push([p[1],`<g transform="translate(${f1(p[0])} ${f1(p[1])})"><rect x="-8" y="-8" width="16" height="17" rx="5" fill="rgba(0,0,0,.3)" transform="translate(1.5 2)"/><rect x="-8" y="-9" width="16" height="17" rx="5" fill="#fbf6ea" stroke="#c9b48a" stroke-width="1"/><rect x="-8" y="-9" width="16" height="5" rx="2" fill="#d6332b"/><text y="6" text-anchor="middle" font-size="8.5" font-weight="800" font-family="Nunito,sans-serif" fill="#3b2a19">${T.F-k}</text></g>`])}
  // public
  const crowd=['#d6332b','#2c64c2','#f2c230','#ffffff','#2f8a4a','#ff7ab8','#ffa53b'];
- const crowdAt=(a,b)=>{for(let s=a;s<b;s+=.17)for(const sd of[-1,1])for(let r2=0;r2<2;r2++){const k=Math.min(n-1,Math.max(0,Math.floor(s)));const p=side(s,sd*(cap(T.s[k])*lw/2+9+r2*6+rnd()*2));if(near(p[0],p[1])[0]<-1)continue;if(rnd()<.25)continue;
+ const crowdAt=(a,b)=>{for(let s=a;s<b;s+=.17)for(const sd of[-1,1])for(let r2=0;r2<2;r2++){const k=Math.min(n-1,Math.max(0,Math.floor(s)));const p=side(s,sd*(cw(T,k)*lw/2+9+r2*6+rnd()*2));if(near(p[0],p[1])[0]<-1)continue;if(rnd()<.25)continue;
   items.push([p[1],`<circle cx="${f1(p[0]+1)}" cy="${f1(p[1]+1.5)}" r="2.8" fill="rgba(0,0,0,.25)"/><circle cx="${f1(p[0])}" cy="${f1(p[1])}" r="2.7" fill="${crowd[Math.floor(rnd()*crowd.length)]}" stroke="rgba(0,0,0,.35)" stroke-width=".7"/>`])}};
  crowdAt(Math.max(T.S,T.F-7),Math.min(n,T.F+3));crowdAt(Math.max(0,T.S-2),T.S+2);
  for(let k=0;k<n;k++)if(T.s[k]==='^'&&T.s[k+1]!=='^'&&rnd()<.8)crowdAt(k-1,k+.6);
@@ -760,7 +764,7 @@ const fmtGap=s=>s<=0?'m.t.':'+'+fmtT(s);
 const JC={y:['#ffd21f','Maillot jaune : premier du classement général'],g:['#2fae4f','Maillot vert : premier au classement par points'],p:['#fff','Maillot à pois : meilleur grimpeur']};
 const jIco=k=>k?`<svg width="18" height="18" viewBox="0 0 20 20" style="vertical-align:-3px" aria-label="${JC[k][1]}"><title>${JC[k][1]}</title><path d="M6 2 L2 5 L4 9 L6 8 V18 H14 V8 L16 9 L18 5 L14 2 Q10 5 6 2Z" fill="${JC[k][0]}" stroke="#3b2a19" stroke-width="1"/>${k==='p'?'<circle cx="8" cy="10" r="1.4" fill="#d6332b"/><circle cx="12" cy="13" r="1.4" fill="#d6332b"/><circle cx="11" cy="7" r="1.2" fill="#d6332b"/><circle cx="8" cy="15" r="1.2" fill="#d6332b"/>':''}</svg>`:'';
 function drawToks(){const g=$('#toks');if(!g||!B.geo||!st)return;const T=st.track;if(!T||!isTour()||!st.toks){g.innerHTML='';return}
- g.innerHTML=st.toks.map(tk=>{const p=B.geo.P(tk.sq+.5),o=cap(T.s[tk.sq])*B.geo.lw/2+16;const x=p.x+p.ty*o,y=p.y-p.tx*o;const mt=tk.k==='mt';
+ g.innerHTML=st.toks.map(tk=>{const p=B.geo.P(tk.sq+.5),o=cw(T,tk.sq)*B.geo.lw/2+16;const x=p.x+p.ty*o,y=p.y-p.tx*o;const mt=tk.k==='mt';
   return`<g transform="translate(${f1(x)} ${f1(y)})" opacity="${tk.v.length?1:.35}"><circle r="13" fill="rgba(0,0,0,.3)" cx="1.5" cy="2"/><circle r="13" fill="${mt?'#fff':'#2fae4f'}" stroke="${mt?'#d6332b':'#fff'}" stroke-width="2.5"/>${mt?'<circle cx="-5" cy="-5" r="2.2" fill="#d6332b"/><circle cx="5" cy="-6" r="2" fill="#d6332b"/><circle cx="-6" cy="5" r="2" fill="#d6332b"/><circle cx="6" cy="5" r="2.2" fill="#d6332b"/>':''}<text y="5" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="${tk.v.length>2?11:13}" fill="${mt?'#3b2a19':'#fff'}">${tk.v.length?tk.v.join('·'):'✓'}</text><title>${mt?'Sommet : points de la montagne':'Sprint intermédiaire : points'} ${tk.v.join(', ')}</title></g>`}).join('')}
 function drawJerseys(){if(!st||!st.riders)return;const J=jerseys();for(const id in st.riders){const e=document.getElementById('r-'+id);if(!e)continue;const c=e.querySelector('.jy');const k=J[id];if(k){c.style.display='';c.setAttribute('stroke',k==='p'?'#d6332b':JC[k][0]);c.setAttribute('stroke-dasharray',k==='p'?'3 3':'')}else c.style.display='none'}}
 
@@ -851,7 +855,8 @@ function homeHTML(){const online=!!db;const multi=ui.homeMode==='multi';
  <li><b>Arrivée :</b> à la fin du tour où quelqu'un passe la ligne, celui qui est allé le plus loin gagne.</li></ul></details>`;
  const nameField=`<label for="name"><b>Ton nom de coureur</b></label><input id="name" type="text" maxlength="24" value="${esc(me.name)}" placeholder="Ex. Bernard" autocomplete="nickname">`;
  const choose=`<div class="modes"><button class="mode" data-act="solo"><b>Jeu solo</b><span>Toi contre l'ordinateur. Pas de code, pas d'attente : tu règles et tu pars.</span></button>
- <button class="mode" data-act="multi"><b>Multijoueur</b><span>Avec tes amis, sur un grand écran ou chacun sur son téléphone.</span></button></div>`;
+ <button class="mode" data-act="multi"><b>Multijoueur</b><span>Avec tes amis, sur un grand écran ou chacun sur son téléphone.</span></button>
+ ${window.claude?'':`<a class="mode studio" href="studio.html"><b>Studio de création de parcours</b><span>Dessine tes propres étapes, garde-les pour tes tours et propose les meilleures pour la banque de parcours.</span></a>`}</div>`;
  const multiBox=online?`<button class="btn sm" data-act="homeback" style="justify-self:start">← Retour</button>
  <div class="modes"><button class="mode" data-act="screen"><b>Héberger sur un écran</b><span>Le plateau s'affiche en grand sur la télé ou l'ordinateur. Chacun rejoint avec son téléphone grâce au QR code.</span></button>
  <button class="mode" data-act="create"><b>Créer une partie en ligne</b><span>Chacun joue de son côté, sur son téléphone ou son ordinateur, avec un code à partager.</span></button></div>
@@ -862,6 +867,7 @@ function homeHTML(){const online=!!db;const multi=ui.homeMode==='multi';
  <div class="card h-info"><div class="row" style="margin-bottom:10px"><button class="btn" data-act="tuto">Comment jouer (vidéo)</button><button class="btn" data-act="deck">Découvrir le deck de base</button></div>${rules}</div>
  <div class="card grid h-go"><h2>${multi?'Jouer à plusieurs':'Entrer dans la course'}</h2>${multi?multiBox:choose}</div></div>`}
 
+function courseOpts(){if(!ui.cl&&!ui.clLoad&&db&&db.courseLists){ui.clLoad=1;db.courseLists(me.uid).then(r=>{ui.cl=r;render()}).catch(()=>{ui.clLoad=0})}const L=ui.cl||{};const g=(lab,a)=>a&&a.length?`<optgroup label="${lab}">${a.map(c=>`<option value="${esc(csId(c))}">${esc(c.name)}</option>`).join('')}</optgroup>`:'';return g('Mes parcours (Studio)',L.mine)+g('Banque de parcours',L.bank)}
 function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams();
  const takenBy=col=>H.find(s=>s.col===col);
  const playerRow=s=>{const mine=mode==='local'||s.uid===me.uid;return`<li style="flex-wrap:wrap">${s.col?av(colorOf(s.col).c):'<span class="av" style="background:#d9c49b"></span>'}<span style="flex:1;min-width:150px"><b>${esc(s.team||s.name)}</b><br><span class="small mute">${esc(s.name)}${s.rn?` · ${esc(s.rn)} (R) & ${esc(s.sn)} (S)`:''}</span></span>${s.uid===st.host&&mode==='online'?'<span class="small mute">hôte</span>':''}${mine?`<button class="btn sm" data-act="ident" data-uid="${esc(s.uid)}">Personnaliser</button>`:''}
@@ -877,7 +883,7 @@ function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams(
  <div><div class="small mute" style="margin-bottom:6px"><b>Nombre d'étapes</b></div><div class="tabs">${TOUR_PRESETS.map(p=>`<button class="btn sm ${c.stages.length===p.st.length?'red':''}" data-act="nst" data-n="${p.st.length}" ${dis}>${p.st.length}</button>`).join('')}</div><p class="small mute" style="margin:6px 0 0">Le parcours se remplit avec des étapes prêtes à jouer. Tu peux ensuite les déplacer, en retirer ou en ajouter.</p></div>
  <div class="grid" style="gap:8px">
   <ol class="rk">${c.stages.map((id,i)=>`<li style="grid-template-columns:26px minmax(0,1fr) auto"><span class="n">${i+1}</span><span>${esc(trackName(id))}${c.rest&&i===Math.floor(c.stages.length/2)-1&&c.stages.length>=2?' <span class="small mute">· puis jour de repos</span>':''}</span>${host?`<span class="row" style="gap:4px;flex-wrap:nowrap">${i?`<button class="btn sm" data-act="upst" data-i="${i}" aria-label="Monter">↑</button>`:''}<button class="btn sm" data-act="rmst" data-i="${i}" aria-label="Retirer">✕</button></span>`:''}</li>`).join('')}</ol>
-  ${host?`<div class="row"><button class="btn sm" data-act="rndtour">Parcours aléatoire</button><select id="addst" style="flex:1 1 180px;width:auto"><option value="">+ Ajouter une étape…</option><option value="gen">Étape aléatoire</option>${TRACKS.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}<option value="custom">Parcours personnalisé</option></select></div>`:''}
+  ${host?`<div class="row"><button class="btn sm" data-act="rndtour">Parcours aléatoire</button><select id="addst" style="flex:1 1 180px;width:auto"><option value="">+ Ajouter une étape…</option><option value="gen">Étape aléatoire</option><optgroup label="Parcours du jeu">${TRACKS.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('')}</optgroup>${courseOpts()}<option value="custom">Parcours personnalisé</option></select></div>`:''}
   <label class="chk" ${c.stages.length<2?'style="opacity:.5;cursor:not-allowed"':''}><input type="checkbox" id="rest" ${c.rest&&c.stages.length>=2?'checked':''} ${dis} ${c.stages.length<2?'disabled':''}> Jour de repos à mi-parcours</label>
   <div class="row"><button class="btn sm" data-act="tourrules">Règles d'un Tour</button></div></div>
  ${(c.tour?c.stages.includes('custom'):c.track==='custom')?`<div><label for="cust" class="small mute"><b>Parcours personnalisé</b> : . plat, ^ montée, v descente, # pavés, s ravitaillement</label><input id="cust" type="text" value="${esc(c.custom)}" ${dis} style="margin-top:6px"></div>`:''}

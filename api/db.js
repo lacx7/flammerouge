@@ -27,6 +27,89 @@ const parse = (v) => {
   try { return v == null ? null : JSON.parse(v); } catch (e) { return null; }
 };
 
+// ---- Studio de création de parcours ----
+// fr:c:<uid> : parcours d'un joueur · fr:subs : propositions (<uid>|<cid>) · fr:bank : banque validée
+// ADMIN_CODE : code secret de l'administrateur, à définir dans les variables d'environnement Vercel.
+const COURSE_OPS = new Set(['courseLists', 'courseSet', 'courseDel', 'subSend', 'adminCheck', 'subList', 'subStatus', 'bankSet', 'bankDel']);
+const bad = (m, st) => Object.assign(new Error(m), { status: st || 400 });
+const okUid = (x) => /^[A-Za-z0-9_\-~:@+]{1,80}$/.test(String(x || ''));
+const okCid = (x) => /^[a-z0-9]{1,40}$/.test(String(x || ''));
+const hmap = (h) => {
+  const o = {};
+  if (Array.isArray(h)) for (let i = 0; i < h.length; i += 2) o[h[i]] = parse(h[i + 1]);
+  else if (h && typeof h === 'object') for (const k in h) o[k] = parse(h[k]);
+  return o;
+};
+const course = (v) => {
+  if (!v || typeof v !== 'object' || !Array.isArray(v.segs) || v.segs.length > 200) throw bad('bad_course');
+  const segs = v.segs.map((x) => ({ t: String(x && x.t), n: Math.max(1, Math.min(150, (x && x.n) | 0)), w: [1, 2, 3].includes(+(x && x.w)) ? +x.w : 2 }))
+    .filter((x) => /^[.^v#s]$/.test(x.t));
+  if (!segs.length) throw bad('bad_course');
+  return { name: String(v.name || '').trim().slice(0, 40) || 'Étape sans nom', segs, summit: !!v.summit, t: Date.now() };
+};
+async function courseOp(s, b) {
+  const admin = () => { if (!process.env.ADMIN_CODE || String(b.admin || '') !== process.env.ADMIN_CODE) throw bad('not_admin', 403); };
+  const uid = String(b.uid || ''), cid = String(b.cid || '');
+  switch (b.op) {
+    case 'adminCheck': return { ok: !!process.env.ADMIN_CODE && String(b.admin || '') === process.env.ADMIN_CODE };
+    case 'courseLists': {
+      if (!okUid(uid)) throw bad('bad_uid');
+      const [m, bk, sb] = await pipe(s, [['HGETALL', 'fr:c:' + uid], ['HGETALL', 'fr:bank'], ['HGETALL', 'fr:subs']]);
+      const mine = Object.entries(hmap(m)).filter(([, v]) => v).map(([id, v]) => Object.assign({ id }, v));
+      const bank = Object.entries(hmap(bk)).filter(([, v]) => v).map(([id, v]) => ({ id, name: v.name, segs: v.segs, summit: v.summit, t: v.t }));
+      const status = {};
+      for (const [k, v] of Object.entries(hmap(sb))) if (v && k.startsWith(uid + '|')) status[k.slice(uid.length + 1)] = { status: v.status };
+      return { mine, bank, status };
+    }
+    case 'courseSet': {
+      if (!okUid(uid) || !okCid(cid)) throw bad('bad_id');
+      await pipe(s, [['HSET', 'fr:c:' + uid, cid, JSON.stringify(course(b.value))]]);
+      return { ok: true };
+    }
+    case 'courseDel': {
+      if (!okUid(uid) || !okCid(cid)) throw bad('bad_id');
+      await pipe(s, [['HDEL', 'fr:c:' + uid, cid]]);
+      return { ok: true };
+    }
+    case 'subSend': {
+      if (!okUid(uid) || !okCid(cid)) throw bad('bad_id');
+      const v = Object.assign(course(b.value), { author: uid, cid, pseudo: String(b.pseudo || '').trim().slice(0, 24), msg: String(b.msg || '').slice(0, 400), status: 'pending' });
+      await pipe(s, [['HSET', 'fr:subs', uid + '|' + cid, JSON.stringify(v)]]);
+      return { ok: true };
+    }
+    case 'subList': {
+      admin();
+      const [sb] = await pipe(s, [['HGETALL', 'fr:subs']]);
+      return { items: Object.entries(hmap(sb)).filter(([, v]) => v).map(([key, v]) => Object.assign({ key }, v)) };
+    }
+    case 'subStatus': {
+      admin();
+      const key = String(b.key || '');
+      if (!['approved', 'rejected', 'pending'].includes(b.status)) throw bad('bad_status');
+      const [v] = await pipe(s, [['HGET', 'fr:subs', key]]);
+      const o = parse(v);
+      if (!o) throw bad('not_found', 404);
+      o.status = b.status;
+      if (b.name) o.name = String(b.name).slice(0, 40);
+      await pipe(s, [['HSET', 'fr:subs', key, JSON.stringify(o)]]);
+      return { ok: true };
+    }
+    case 'bankSet': {
+      admin();
+      if (!okCid(cid)) throw bad('bad_id');
+      await pipe(s, [['HSET', 'fr:bank', cid, JSON.stringify(Object.assign(course(b.value), { by: String(b.by || '').slice(0, 24) }))]]);
+      return { ok: true };
+    }
+    case 'bankDel': {
+      admin();
+      if (!okCid(cid)) throw bad('bad_id');
+      await pipe(s, [['HDEL', 'fr:bank', cid]]);
+      return { ok: true };
+    }
+  }
+  throw bad('bad_op');
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -44,6 +127,10 @@ module.exports = async function handler(req, res) {
       await pipe(s, [['SET', 'fr:brain', v]]);
       return res.json({ ok: true });
     } catch (e) { return res.status(500).json({ error: String(e.message || e) }); }
+  }
+  if (COURSE_OPS.has(b.op)) {
+    try { return res.json(await courseOp(s, b)); }
+    catch (e) { return res.status(e.status || 500).json({ error: String(e.message || e) }); }
   }
   const code = String(b.code || '');
   if (!/^[A-Z]{4}$/.test(code)) return res.status(400).json({ error: 'bad_code' });
