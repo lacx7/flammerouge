@@ -661,7 +661,7 @@ function drawStatic(T,g){const{P,lw,q,W,H,n}=g;const rnd=rng(hsh(T.s+'|'+W));
  items.sort((a,b)=>a[0]-b[0]);o+=items.map(x=>x[1]).join('');
  return o}
 
-function buildRiders(){const g=B.geo,L=g.q*.62,w=g.lw*.86;const ids=Object.keys(st.riders||{});
+function buildRiders(){const g=B.geo,L=g.q*.62,w=g.lw*.86;B.pw=w;const ot=document.getElementById('mvTag');if(ot)ot.remove();A.tag=null;const ids=Object.keys(st.riders||{});
  $('#riders').innerHTML=ids.map(id=>{const c=tCol(rid2team(id));const light=c==='#f6f6f6'||c==='#ff6db3';const dk=light?'#333':'rgba(0,0,0,.55)';const S=st.riders[id].ty==='S';
   return`<g class="rd" id="r-${id}" transform="translate(-200 -200)"><circle class="jy" r="${f1(w*1.05)}" fill="none" stroke-width="3.5" style="display:none"/><circle class="halo" r="${f1(w*1.35)}" fill="rgba(255,214,90,.35)" stroke="#ffd65a" stroke-width="3" style="display:none"/>
   <g class="bk"><ellipse cx="2.5" cy="3" rx="${f1(L*.52)}" ry="${f1(w*.52)}" fill="rgba(0,0,0,.35)"/><rect x="${f1(-L/2)}" y="-1.4" width="${f1(L)}" height="2.8" rx="1.4" fill="#151515"/><rect x="${f1(L*.18)}" y="${f1(-w*.42)}" width="2.6" height="${f1(w*.84)}" rx="1.2" fill="#151515"/>
@@ -671,7 +671,7 @@ function buildRiders(){const g=B.geo,L=g.q*.62,w=g.lw*.86;const ids=Object.keys(
   <text x="0" y="${f1(w*.2+1)}" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="${f1(Math.max(8,w*.62))}" fill="${light?'#222':'#fff'}" stroke="${light?'#fff':'rgba(0,0,0,.5)'}" stroke-width=".6" paint-order="stroke" class="lt">${S?'S':'R'}</text>
   <g class="crx" style="display:none"><path d="M0 -12 l3 6 6 -3 -2 6 6 3 -6 2 2 6 -6 -3 -3 6 -2 -6 -6 2 3 -6 -6 -3 6 -2 -2 -6 6 3z" fill="#ffb21f" stroke="#d6332b" stroke-width="1.5" transform="translate(${f1(w*.9)} ${f1(-w*.3)}) scale(.6)"/></g><g class="cb" style="display:none"><rect x="-10" y="${f1(-w-30)}" width="20" height="27" rx="4" stroke="#fff" stroke-width="2"/><text y="${f1(-w-11)}" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" font-size="16" fill="#fff"></text></g></g>`}).join('')}
 function setRider(id,s,l){const e=document.getElementById('r-'+id);if(!e||!B.geo)return;A.cur[id]=[s,l];if(s<0){e.style.display='none';return}e.style.display='';
- const p=B.geo.at(s,l);e.setAttribute('transform',`translate(${f1(p.x)} ${f1(p.y)})`);const dn=A.busy?A.down.has(id):!!(st&&st.riders&&st.riders[id]&&st.riders[id].cr);e.querySelector('.bk').setAttribute('transform',`rotate(${f1(p.a+(dn?78:0))})`);e.querySelector('.crx').style.display=dn?'':'none'}
+ const p=B.geo.at(s,l);e.setAttribute('transform',`translate(${f1(p.x)} ${f1(p.y)})`);const dn=A.busy?A.down.has(id):!!(st&&st.riders&&st.riders[id]&&st.riders[id].cr);e.querySelector('.bk').setAttribute('transform',`rotate(${f1(p.a+(dn?78:0))})`);e.querySelector('.crx').style.display=dn?'':'none';if(A.tag===id)tagPos(p)}
 function applyFinal(){if(!st||!st.riders)return;for(const id in st.riders)setRider(id,st.riders[id].sq,st.riders[id].lane)}
 function updateBoard(){const wrap=$('#boardWrap'),el=$('#board');if(st&&mode&&svPh()&&!isSmall()){wrap.classList.add('on');const k='sv'+(ui.svI||0)+'|'+stageIds().join(',');if(B.svk!==k){B.svk=k;$('#svTop').innerHTML=`<h2>${st.cfg.tour?'Découvrir les étapes':'Le parcours'}</h2>${stagesView()}`}B.key='';return}B.svk='';const T=st&&mode&&st.phase!=='draft'?trk():null;
  if(!T){wrap.classList.remove('on');el.innerHTML='';B.key='';B.ridKey='';return}
@@ -703,25 +703,37 @@ function badge(id,c,show){const e=document.getElementById('r-'+id);if(!e)return;
  const rect=b.querySelector('rect'),tx=b.querySelector('text');const ty=c==='X'||c==='F'?'#7d858b':c==='A'?'#6a49a8':st.riders[id].ty==='R'?'#2c64c2':'#d0352d';
  rect.setAttribute('fill',ty);tx.textContent=c==='F'?'+F':c==='A'?'A!':c==='M'?'5':String(cv(c));b.style.display=''}
 function halo(id){document.querySelectorAll('#riders .halo').forEach(h=>h.style.display='none');if(id){const e=document.getElementById('r-'+id);if(e){e.querySelector('.halo').style.display='';e.parentNode.appendChild(e)}}}
+function tagPos(p){const g=document.getElementById('mvTag');if(!g)return;const svg=g.ownerSVGElement,vb=svg&&svg.viewBox.baseVal,hw=(+g.dataset.w||0)/2+4;let x=p.x;if(vb&&vb.width)x=Math.max(vb.x+hw,Math.min(vb.x+vb.width-hw,x));g.setAttribute('transform',`translate(${f1(x)} ${f1(p.y+(B.pw||10)*1.05)})`);const tp=g.querySelector('.tp');if(tp)tp.setAttribute('transform',`translate(${f1(p.x-x)} 0)`)}
+function mvTag(id,t1,t2,gap){let g=document.getElementById('mvTag');const Rg=document.getElementById('riders');if(!Rg)return;
+ if(!id){if(g)g.style.display='none';A.tag=null;return}
+ if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='mvTag';g.setAttribute('pointer-events','none');g.innerHTML='<path class="tp"/><rect class="bx" rx="7" fill="rgba(40,24,12,.93)" stroke="#ffd65a" stroke-width="2"/><text class="a" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" fill="#fff"></text><text class="b" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" fill="#ffe9b0"></text>'}
+ Rg.parentNode.appendChild(g);const svg=Rg.ownerSVGElement;const sc=svg&&svg.viewBox.baseVal.width?svg.getBoundingClientRect().width/svg.viewBox.baseVal.width:1;
+ const fs=Math.max(8,Math.min(28,(isScreen()?20:14)/sc)),f2=fs*.8,pad=fs*.55;
+ const a=g.querySelector('.a'),b=g.querySelector('.b');a.textContent=t1;if(gap){const ts=document.createElementNS('http://www.w3.org/2000/svg','tspan');ts.setAttribute('fill','#ff6b5e');ts.textContent=` (−${gap})`;a.appendChild(ts)}g.querySelector('.bx').setAttribute('stroke',gap?'#ff6b5e':'#ffd65a');a.setAttribute('font-size',f1(fs));b.textContent=t2||'';b.setAttribute('font-size',f1(f2));b.style.display=t2?'':'none';
+ g.style.display='';const W=Math.max(a.getComputedTextLength(),t2?b.getComputedTextLength():0)+pad*2,top=fs*.5,H=pad*1.2+fs+(t2?f2*1.3:0);
+ a.setAttribute('y',f1(top+pad*.6+fs*.85));b.setAttribute('y',f1(top+pad*.6+fs+f2*1.15));
+ g.dataset.w=W;const bx=g.querySelector('.bx');bx.setAttribute('x',f1(-W/2));bx.setAttribute('y',f1(top));bx.setAttribute('width',f1(W));bx.setAttribute('height',f1(H));
+ g.querySelector('.tp').setAttribute('d',`M${f1(-fs*.4)} ${f1(top+1)} L0 0 L${f1(fs*.4)} ${f1(top+1)}Z`);g.querySelector('.tp').setAttribute('fill',gap?'#ff6b5e':'#ffd65a');
+ A.tag=id;if(A.cur[id])tagPos(B.geo.at(A.cur[id][0],A.cur[id][1]))}
 function tick(t){const k=$('#tick');if(t==null){k.classList.remove('on');return}$('#tickT').textContent=t;$('#spd').textContent=A.speed===2?'×1':'×2';k.classList.add('on')}
 function follow(id){const e=document.getElementById('r-'+id);if(!e)return;const r=e.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-20)e.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'})}
-function stopAnim(){A.run++;A.busy=false;tick(null);halo(null);if(st&&st.riders)for(const id in st.riders)badge(id,'',false)}
+function stopAnim(){A.run++;A.busy=false;tick(null);halo(null);mvTag(null);if(st&&st.riders)for(const id in st.riders)badge(id,'',false)}
 async function playRound(L){const run=++A.run;A.busy=true;render();const ids=Object.keys(L.from);const alive=()=>run===A.run;
  A.down=new Set(L.down0||[]);for(const id of ids)setRider(id,L.from[id][0],L.from[id][1]);
  if(L.kind==='bk'){tick('Échappée : les mises sont révélées !');for(const id in L.shown)badge(id,L.shown[id],true);await wait(2000);if(!alive())return;for(const id in L.shown)badge(id,'',false);
-  for(const f of L.frames){const ti=rid2team(f.id);tick(`${tName(ti)} (${rName(f.id)}) part en échappée avec ${cv(L.bk.c1[ti])} + ${cv(L.bk.c2[ti])} = ${f.v} !`);halo(f.id);follow(f.id);await tweenTo(f.p,1100);if(!alive())return;await wait(900);if(!alive())return}
-  halo(null);tick(null);A.busy=false;applyFinal();render();return}
+  for(const f of L.frames){const ti=rid2team(f.id);tick('Échappée !');halo(f.id);mvTag(f.id,`${st.riders[f.id].nm||rName(f.id)} → ${f.v} cases`,`échappée : ${cv(L.bk.c1[ti])} + ${cv(L.bk.c2[ti])}`);follow(f.id);await tweenTo(f.p,1100);if(!alive())return;await wait(900);if(!alive())return}
+  halo(null);mvTag(null);tick(null);A.busy=false;applyFinal();render();return}
  tick(`Tour ${L.round} : les cartes sont révélées !`);for(const id in L.shown)badge(id,L.shown[id],true);await wait(1500);if(!alive())return;
  for(const id in L.shown)badge(id,'',false);
  for(const f of L.frames){const ti=rid2team(f.id),c=L.shown[f.id];const d=L.dist[f.id];
   let note='';if(f.up){}else if(c==='A')note=f.v===9?' (attaque !)':' (attaque : il protège)';else{const raw=cv(c);if(f.v<raw)note=' (arrêt par la montée)';else if(f.v>raw)note=st.track.s[L.from[f.id][0]]==='s'?' (ravitaillement : min 4)':' (descente)'}
   if(d<f.v)note+=' : bloqué par les coureurs devant';if(L.sup&&L.sup[f.id])note+=` · ravitaillement : −${L.sup[f.id]} fatigue`;
   if(f.up)note=' (se relève : −2)'+note;if(f.crash&&f.crash.length)note+=' · CHUTE dans le virage !';
-  tick(`${tName(ti)} · ${st.riders[f.id].nm||rName(f.id)} joue ${c==='A'?'Attaque':c==='M'?'Muscle 5':cv(c)} → ${d} case${d>1?'s':''}${note}`);
+  tick(`Tour ${L.round} · ${tName(ti)}`);
   if(f.up){A.down.delete(f.id);setRider(f.id,A.cur[f.id][0],A.cur[f.id][1])}
-  halo(f.id);badge(f.id,c,true);follow(f.id);
+  halo(f.id);badge(f.id,c,true);follow(f.id);{const ex=c==='A'?9:c==='M'?5:cv(c);mvTag(f.id,`${st.riders[f.id].nm||rName(f.id)} → ${d} case${d>1?'s':''}`,'',!f.up&&d<ex?ex-d:0)}
   const tg={};for(const k in f.p)tg[k]=f.p[k];await tweenTo(tg,320+Math.abs(d)*140);if(!alive())return;if(f.crash&&f.crash.length){for(const x of f.crash){A.down.add(x);setRider(x,A.cur[x][0],A.cur[x][1])}await wait(700);if(!alive())return}await wait(380);if(!alive())return;badge(f.id,'',false)}
- halo(null);
+ halo(null);mvTag(null);
  const sl={};for(const id of ids)if(L.fin[id][0]!==L.mid[id][0]||L.fin[id][1]!==L.mid[id][1])sl[id]=L.fin[id];
  if(Object.keys(sl).length){tick('Aspiration ! Les groupes à une case recollent au groupe devant.');await wait(500);if(!alive())return;await tweenTo(sl,700);if(!alive())return;await wait(500)}
  if(L.tok&&L.tok.length){tick(L.tok.map(([id,k,v])=>`${tName(rid2team(id))} (${rName(id)}) +${v} pt${v>1?'s':''} ${k==='mt'?'montagne':'sprint'}`).join(' · '));for(const[id]of L.tok){halo(id);}await wait(1700);if(!alive())return;halo(null)}
