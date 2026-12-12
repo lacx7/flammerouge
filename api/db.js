@@ -2,7 +2,8 @@
 // Variables d'environnement ajoutées par l'intégration Upstash de Vercel :
 // KV_REST_API_URL / KV_REST_API_TOKEN (ou UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN).
 const TTL = 60 * 60 * 24 * 14; // une partie est effacée 14 jours après sa dernière modification
-const MAX = 400000; // taille maximale d'une partie en caractères
+const MAX = 400000;
+const BUG_TTL = 60 * 60 * 24 * 3; // un signalement de bug est effacé au bout de 3 jours // taille maximale d'une partie en caractères
 
 function store() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -30,7 +31,7 @@ const parse = (v) => {
 // ---- Studio de création de parcours ----
 // fr:c:<uid> : parcours d'un joueur · fr:subs : propositions (<uid>|<cid>) · fr:bank : banque validée
 // ADMIN_CODE : code secret de l'administrateur, à définir dans les variables d'environnement Vercel.
-const COURSE_OPS = new Set(['courseLists', 'courseSet', 'courseDel', 'subSend', 'adminCheck', 'subList', 'subStatus', 'bankSet', 'bankDel']);
+const COURSE_OPS = new Set(['bugSend', 'bugList', 'bugDel', 'courseLists', 'courseSet', 'courseDel', 'subSend', 'adminCheck', 'subList', 'subStatus', 'bankSet', 'bankDel']);
 const bad = (m, st) => Object.assign(new Error(m), { status: st || 400 });
 const okUid = (x) => /^[A-Za-z0-9_\-~:@+]{1,80}$/.test(String(x || ''));
 const okCid = (x) => /^[a-z0-9]{1,40}$/.test(String(x || ''));
@@ -51,6 +52,30 @@ async function courseOp(s, b) {
   const admin = () => { if (!process.env.ADMIN_CODE || String(b.admin || '') !== process.env.ADMIN_CODE) throw bad('not_admin', 403); };
   const uid = String(b.uid || ''), cid = String(b.cid || '');
   switch (b.op) {
+    // ---- Signalements de bugs : gardés 3 jours (fr:bugs = index par date, fr:bug:<id> = rapport) ----
+    case 'bugSend': {
+      const v = JSON.stringify(b.value || null);
+      if (!b.value || typeof b.value !== 'object' || v.length > 150000) throw bad('bad_value');
+      const now = Date.now(), id = now.toString(36) + Math.random().toString(36).slice(2, 6);
+      await pipe(s, [['SET', 'fr:bug:' + id, v, 'EX', BUG_TTL], ['ZADD', 'fr:bugs', now, id],
+        ['ZREMRANGEBYSCORE', 'fr:bugs', 0, now - BUG_TTL * 1000], ['ZREMRANGEBYRANK', 'fr:bugs', 0, -301]]);
+      return { ok: true, id };
+    }
+    case 'bugList': {
+      admin();
+      const now = Date.now();
+      const [ids] = await pipe(s, [['ZRANGEBYSCORE', 'fr:bugs', now - BUG_TTL * 1000, '+inf']]);
+      if (!ids || !ids.length) return { items: [] };
+      const [vals] = await pipe(s, [['MGET', ...ids.map((i) => 'fr:bug:' + i)]]);
+      return { items: ids.map((id, i) => { const o = parse(vals[i]); return o ? Object.assign({ id }, o) : null; }).filter(Boolean).reverse() };
+    }
+    case 'bugDel': {
+      admin();
+      const id = String(b.id || '');
+      if (!/^[a-z0-9]{1,30}$/.test(id)) throw bad('bad_id');
+      await pipe(s, [['ZREM', 'fr:bugs', id], ['DEL', 'fr:bug:' + id]]);
+      return { ok: true };
+    }
     case 'adminCheck': return { ok: !!process.env.ADMIN_CODE && String(b.admin || '') === process.env.ADMIN_CODE };
     case 'courseLists': {
       if (!okUid(uid)) throw bad('bad_uid');

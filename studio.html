@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 input[type=text],select{min-height:44px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:#fffaf0;color:var(--ink);font:700 16px Nunito,sans-serif;width:100%}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.mute{color:var(--mute)}.small{font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+#bugs li.bugi{align-items:start}#bugs .bugt{min-width:0}#bugs .bugb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}</style>
 </head>
 <body>
 <style>
@@ -121,6 +121,7 @@ details.wd summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;a
  <section class="card"><h3>Mes parcours</h3><p class="small mute" style="margin:4px 0 0">Ils apparaissent dans « + Ajouter une étape » quand tu prépares un tour sur cet appareil.</p><ul class="lst" id="mine"></ul></section>
  <section class="card"><h3>Banque de parcours</h3><p class="small mute" style="margin:4px 0 0">Validés par l'administrateur, proposés à tous les joueurs.</p><ul class="lst" id="bank"></ul></section>
  <section class="card" id="adminCard" hidden><h3>Propositions à valider</h3><p class="small mute" style="margin:4px 0 0">Ouvre une proposition pour la renommer ou la retoucher, puis valide-la ou refuse-la.</p><ul class="lst" id="subs"></ul></section>
+ <section class="card" id="bugCard" hidden style="grid-column:1/-1"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="flex:1;margin:0">Signalements des 3 derniers jours</h3><button class="btn sm" data-act="bugall">Tout télécharger</button></div><p class="small mute" style="margin:4px 0 0">Envoyés par les joueurs avec « Signaler un problème », ou automatiquement quand le jeu rencontre une erreur. Effacés au bout de 3 jours.</p><ul class="lst" id="bugs"></ul></section>
  <section class="card" id="admLogin" hidden><h3>Espace administrateur</h3><div id="admBox" style="margin-top:8px"></div></section>
 </div>
 </main>
@@ -266,11 +267,18 @@ mine=lsMine();
 const api=o=>fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j});
 let wq=Promise.resolve();const write=fn=>{wq=wq.then(fn).catch(e=>toast("L'enregistrement a échoué, réessaie."));return wq};
 const byT=(a,b)=>(b.t||0)-(a.t||0),byN=(a,b)=>(a.name||'').localeCompare(b.name||'');
+let bugs=[];
+const PHN={lobby:'salon',draft:'choix des spécialistes',place:'placement',bid:'échappée',race:'course',end:'fin de course',stage:"fin d'étape",tourEnd:'fin du Tour'};
+function bugText(r){const d=x=>new Date(x).toLocaleString('fr-FR');return['Signalement Flamme Rouge ('+(r.kind==='auto'?'erreur automatique':'joueur')+') · '+d(r.t),'Message : '+(r.msg||'—'),'Contexte : '+JSON.stringify(r.ctx),'Appareil : '+JSON.stringify(r.device),'Erreurs : '+JSON.stringify(r.errors),'Dernières actions : '+JSON.stringify(r.log),'État : '+JSON.stringify(r.state)].join('\n')}
+function renderBugs(){const el=$('#bugs');if(!el)return;el.innerHTML=bugs.length?bugs.map((r,i)=>{const c=r.ctx||{},e=(r.errors||[])[0],dv=(r.device&&r.device.ua)||'';const os=/iPhone|iPad/.test(dv)?'iPhone':/Android/.test(dv)?'Android':/Mac/.test(dv)?'Mac':/Windows/.test(dv)?'Windows':'';
+ return`<li class="bugi"><div class="bugt"><span class="nm">${r.kind==='auto'?'⚠️ Erreur automatique':'🐞 '+esc(c.joueur||'Un joueur')}</span> <span class="small mute">· ${new Date(r.t).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span><br>
+ <div class="small" style="margin:2px 0">${r.msg?esc(r.msg):e?esc(e.msg):'<span class="mute">Pas de message</span>'}</div><div class="small mute">${esc([c.mode==='online'?'en ligne'+(c.code?' · partie '+c.code:''):c.mode==='local'?'solo / même écran':c.mode||'accueil',PHN[c.phase]||c.phase||'',c.round?'tour '+c.round:'',c.host?'hôte':'',os,r.device&&r.device.ecran].filter(Boolean).join(' · '))}${(r.errors||[]).length?' · '+r.errors.length+' erreur(s)':''}</div></div>
+ <div class="bugb"><button class="btn sm" data-act="bugcp" data-i="${i}">Copier pour Claude</button><button class="btn sm" data-act="bugrm" data-i="${i}">Supprimer</button></div></li>`}).join(''):'<li class="small mute">Aucun signalement ces 3 derniers jours.</li>'}
 async function refresh(){try{const r=await api({op:'courseLists',uid});mine=(r.mine||[]).sort(byT);bank=(r.bank||[]).sort(byN);subDoc=r.status||{};online=true;
   const loc=lsMine();if(loc.length){for(const m of loc)await api({op:'courseSet',uid,cid:m.id,value:m});try{localStorage.removeItem('pb_mine')}catch(e){}return refresh()}}
  catch(e){online=false;mine=lsMine()}
- if(admin){try{allSubs=((await api({op:'subList',admin:adminCode})).items||[]).sort(byT)}catch(e){}}
- $('#who').textContent=online?(admin?'Administrateur':'Joueur'):'Hors ligne : parcours gardés sur cet appareil';$('#adminCard').hidden=!admin;render()}
+ if(admin){try{allSubs=((await api({op:'subList',admin:adminCode})).items||[]).sort(byT)}catch(e){}try{bugs=(await api({op:'bugList',admin:adminCode})).items||[]}catch(e){bugs=[]}}
+ $('#who').textContent=online?(admin?'Administrateur':'Joueur'):'Hors ligne : parcours gardés sur cet appareil';$('#adminCard').hidden=!admin;$('#bugCard').hidden=!admin;renderBugs();render()}
 async function init(){if(adminCode){try{admin=!!(await api({op:'adminCheck',admin:adminCode})).ok}catch(e){}}await refresh()}
 function renderAdm(){const b=$('#admBox');$('#admLogin').hidden=!admin;if(!b||!admin)return;b.innerHTML=admin?'<p class="small" style="margin:0 0 8px">Tu es connecté en administrateur sur cet appareil.</p><button class="btn sm" data-act="admout">Se déconnecter</button>'
  :'<p class="small mute" style="margin:0 0 8px">Réservé à l\'administrateur du jeu : entre ton code secret pour valider les propositions.</p><div class="row" style="flex-wrap:nowrap"><input id="admC" type="password" autocomplete="off" placeholder="Code secret"><button class="btn" data-act="admin">Entrer</button></div>'}
@@ -304,6 +312,9 @@ function renderLists(){
 function renderTpl(){$('#tpl').innerHTML=`<option value="">Choisir un parcours…</option><optgroup label="Parcours du jeu">${TRACKS.map((t,i)=>`<option value="g:${i}">${esc(t[0])}</option>`).join('')}</optgroup>${mine.length?`<optgroup label="Mes parcours">${mine.map(m=>`<option value="m:${esc(m.id)}">${esc(m.name)}</option>`).join('')}</optgroup>`:''}${bank.length?`<optgroup label="Banque de parcours">${bank.map(b=>`<option value="b:${esc(b.id)}">${esc(b.name)}</option>`).join('')}</optgroup>`:''}`}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,ed=open&&sel>=0;
+ if(a==='bugcp'){const r=bugs[+b.dataset.i];if(!r)return;navigator.clipboard.writeText(bugText(r)).then(()=>toast('Rapport copié : colle-le dans ta conversation avec Claude.'),()=>toast('Copie impossible sur cet appareil.'));return}
+ if(a==='bugrm'){const r=bugs[+b.dataset.i];if(!r)return;api({op:'bugDel',admin:adminCode,id:r.id}).then(()=>{bugs=bugs.filter(x=>x!==r);renderBugs()},()=>toast('Suppression impossible.'));return}
+ if(a==='bugall'){const u=URL.createObjectURL(new Blob([JSON.stringify(bugs,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='signalements-flamme-rouge-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
  const setN=n=>{draft.n=Math.max(1,Math.min(n,Math.max(1,room(ed?sel:-1))));render()};
  if(a==='ter'){if(!open||arr)openNew(b.dataset.t);else{if(!ed){const l=last[b.dataset.t];if(l)draft.w=l.w}draft.t=b.dataset.t;render()}}
  else if(a==='w'){draft.w=+b.dataset.w;render()}
