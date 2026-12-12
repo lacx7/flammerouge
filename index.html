@@ -552,7 +552,16 @@ async function initCaps(){const use=window.claude&&window.claude.use;
  else if(/^https?:$/.test(location.protocol)){try{const r=await fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"op":"ping"}'});const j=await r.json().catch(()=>({}));if(j.ok)db=remoteDb();else ui.server=j.error==='no_store'?'nostore':'none'}catch(e){ui.server='none'}}
  let id=null;try{id=user?await user.id():null}catch(e){}
  if(!id){try{id=localStorage.getItem('fr_uid');if(!id){id='g'+Math.random().toString(36).slice(2,10);localStorage.setItem('fr_uid',id)}}catch(e){id='g'+Math.random().toString(36).slice(2,10)}}
- me.uid=String(id).replace(/[^A-Za-z0-9_\-~:@+]/g,'_').slice(0,80);ui.dbTried=true;render();loadBrain().then(render)}
+ me.uid=String(id).replace(/[^A-Za-z0-9_\-~:@+]/g,'_').slice(0,80);ui.dbTried=true;render();loadBrain().then(render).then(resume)}
+// Reprise après une fermeture de l'onglet (Safari sur iPhone ferme souvent les onglets en arrière-plan)
+let sessT=0;function sessSave(){if(!mode||!st)return;if(sessT)return;sessT=setTimeout(()=>{sessT=0;if(!mode||!st)return;try{
+ const o=mode==='online'?{m:'online',c:code,t:Date.now()}:{m:'local',t:Date.now(),st,seats,lsN};localStorage.setItem('fr_sess',JSON.stringify(o))}catch(e){}},700)}
+function showToast(t){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:90;background:#2a170a;color:#fbe9c8;border:2px solid #ffd65a;border-radius:12px;padding:8px 14px;font:800 14px Nunito,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:opacity .4s';document.body.appendChild(e)}e.textContent=t;e.style.opacity='1';clearTimeout(e._t);e._t=setTimeout(()=>{e.style.opacity='0'},2600)}
+function sessClear(){clearTimeout(sessT);sessT=0;try{localStorage.removeItem('fr_sess')}catch(e){}}
+async function resume(){if(mode)return;let o=null;try{o=JSON.parse(localStorage.getItem('fr_sess')||'null')}catch(e){}
+ if(!o||Date.now()-o.t>12*3600e3||(o.st&&['end','tourEnd'].includes(o.st.phase))){sessClear();return}blog({resume:o.m,c:o.c||null});
+ if(o.m==='online'&&o.c&&db){ui.joinCode=o.c;await joinOnline();if(mode==='online')showToast('Partie reprise là où tu l\'avais laissée.');else sessClear();render()}
+ else if(o.m==='local'&&o.st){mode='local';code=null;st=o.st;seats=o.seats||{};lsN=o.lsN||1;st.last=null;B.init=false;updateBoard();hostTick();showToast('Partie reprise là où tu l\'avais laissée.');render()}}
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
 async function createOnline(screen){ui.err='';try{
  let c,ok=false;for(let i=0;i<6&&!ok;i++){c=genCode();const g=await db.doc('games/'+c).get();ok=!g.exists}
@@ -569,7 +578,7 @@ async function joinOnline(){ui.err='';const c=(ui.joinCode||'').toUpperCase().re
 function subscribe(){unsub.forEach(f=>f());unsub=[];const W8='La partie ne répond pas encore…';let tm=setTimeout(()=>{ui.err=W8;render()},10000);
  unsub.push(db.doc('games/'+code).onSnapshot(s=>{clearTimeout(tm);if(ui.err===W8)ui.err='';if(!s.exists)return;const d=s.data();if(st&&(d.seq||0)<(st.seq||0))return;st=clone(d);onState()},handleErr));
  unsub.push(db.collection('games/'+code+'/seats').onSnapshot(q=>{const m={};q.docs.forEach(d=>{if(d.exists)m[d.id]=clone(d.data())});seats=m;if(isHost())hostTick();render()},handleErr))}
-function leave(){unsub.forEach(f=>f());unsub=[];if(mode==='online'&&st&&st.phase==='lobby'&&!isHost()){const u=me.uid,c=code;enqueue(()=>db.doc('games/'+c+'/seats/'+u).delete())}
+function leave(){sessClear();unsub.forEach(f=>f());unsub=[];if(mode==='online'&&st&&st.phase==='lobby'&&!isHost()){const u=me.uid,c=code;enqueue(()=>db.doc('games/'+c+'/seats/'+u).delete())}
  stopAnim();mode=null;code=null;st=null;seats={};ui.pick=null;ui.reveal=null;B.init=false;B.anim=null;updateBoard();render()}
 function startLocal(){mode='local';code=null;st=newLobby('local');seats={};seats.L1=Object.assign(newIdentity(),{t:1});lsN=1;ui.modal='id';ui.modalUid='L1';updateBoard();render()}
 function savedId(){try{return JSON.parse(localStorage.getItem('fr_id')||'null')}catch(e){return null}}
@@ -803,7 +812,7 @@ function rankList(){const T=st.track,R=st.riders,J=jerseys();const done=Object.k
 
 function render(){const P=$('#panel');renderMeta();renderModal();const err=ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:'';
  if(!mode){$('#action').innerHTML='';P.innerHTML=err+homeHTML();$('#foot').innerHTML=bugLink()+(db&&db.adminCheck?'<button class="admdot" data-act="admopen" aria-label="Administration"></button>':'');return}
- let h='';const ph=st&&st.phase;if(ph!==BUG.lph){blog({phase:ph,r:st&&st.round,mode});BUG.lph=ph}
+ sessSave();let h='';const ph=st&&st.phase;if(ph!==BUG.lph){blog({phase:ph,r:st&&st.round,mode});BUG.lph=ph}
  document.body.classList.toggle('screen',isScreen()&&ph!=='lobby');document.body.classList.toggle('screenlobby',isScreen()&&ph==='lobby');document.body.classList.toggle('phone',isPhone());document.body.classList.toggle('nob',!!svPh());document.body.classList.toggle('nobw',!!svPh()&&isSmall());document.body.classList.toggle('showboard',isPhone()&&(ph==='place'||!!ui.showBoard));
  if(st&&isScreen()&&!['lobby','stage','end','tourEnd'].includes(ph)){$('#action').innerHTML='';P.innerHTML=err+screenHTML();$('#foot').innerHTML=bugLink();drawSpots();return}
  if(!st)h='<div class="card"><p class="mute">Connexion à la partie…</p></div>';
