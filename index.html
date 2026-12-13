@@ -352,8 +352,10 @@ function resolve(){const T=st.track,R=st.riders,mv={},shown={},tour=isTour();
  const order=Object.keys(mv).sort(byFront);const from=positions(),dist={};
  const frames=[];let prev=from;
  const down0=Object.keys(R).filter(id=>R[id].cr);
- for(const id of order){const r=R[id],c=mv[id],f=cf(c),s0=r.sq;let v=moveVal(T,r.sq,c);let up=false;if(r.cr){up=true;r.cr=false;v=cv(c)<=2?0:Math.max(0,v-2)}const was=new Set(Object.keys(R).filter(x=>R[x].cr));if(f.includes('N')&&v>0)nimbleMove(id,v);else advance(id,v);if(f.includes('C')&&!r.cr)chase(id);const crash=Object.keys(R).filter(x=>R[x].cr&&!was.has(x));dist[id]=r.sq-s0;
-  const now=positions(),p={};for(const k in now)if(now[k][0]!==prev[k][0]||now[k][1]!==prev[k][1])p[k]=now[k];prev=now;frames.push({id,v,p,up,crash})}
+ // Bonus sprint final : sur une arrivée plate, un sprinteur dans les 6 dernières cases (après la flamme rouge) qui est dans la roue d'un coureur au début du tour prend +1, +2 si c'est un coéquipier
+ const flatEnd=!T.s.slice(T.F-6,T.F+1).includes('^'),whl={};if(flatEnd)for(const id of Object.keys(mv)){const r=R[id];if(r.ty!=='S'||r.sq<T.F-6||r.sq>=T.F||r.cr)continue;const occ=nxt(r.sq,r.lane).flatMap(n=>occAt(n,id));if(occ.length)whl[id]=occ.some(o=>o.slice(0,-1)===id.slice(0,-1))?2:1}
+ for(const id of order){const r=R[id],c=mv[id],f=cf(c),s0=r.sq;let v=moveVal(T,r.sq,c);const sb=whl[id]&&v>0?whl[id]:0;v+=sb;let up=false;if(r.cr){up=true;r.cr=false;v=cv(c)<=2?0:Math.max(0,v-2)}const was=new Set(Object.keys(R).filter(x=>R[x].cr));if(f.includes('N')&&v>0)nimbleMove(id,v);else advance(id,v);if(f.includes('C')&&!r.cr)chase(id);const crash=Object.keys(R).filter(x=>R[x].cr&&!was.has(x));dist[id]=r.sq-s0;
+  const now=positions(),p={};for(const k in now)if(now[k][0]!==prev[k][0]||now[k][1]!==prev[k][1])p[k]=now[k];prev=now;frames.push({id,v,p,up,crash,sb})}
  const mid=positions();const brk=new Set(order.filter(id=>cf(mv[id]).includes('B')).map(id=>R[id].sq));slip(brk);const fin=positions();
  const ex=[];st.teams.forEach((tm,ti)=>{if(!isPl(tm))return;for(const id of teamRiders(ti)){if(!mv[id]||cf(mv[id]).includes('L'))continue;if(tour&&R[id].sq>=T.F)continue;if(!aheadOcc(id)){R[id].rec.push('X');ex.push(id)}}});
  const tok=[],arr=[];
@@ -745,12 +747,12 @@ function badge(id,c,show){const e=document.getElementById('r-'+id);if(!e)return;
  rect.setAttribute('fill',ty);tx.textContent=c==='F'?'+F':c==='A'?'A!':c==='M'?'5':String(cv(c));b.style.display=''}
 function halo(id){document.querySelectorAll('#riders .halo').forEach(h=>h.style.display='none');if(id){const e=document.getElementById('r-'+id);if(e){e.querySelector('.halo').style.display='';e.parentNode.appendChild(e)}}}
 function tagPos(p){const g=document.getElementById('mvTag');if(!g)return;const svg=g.ownerSVGElement,vb=svg&&svg.viewBox.baseVal,hw=(+g.dataset.w||0)/2+4;let x=p.x;if(vb&&vb.width)x=Math.max(vb.x+hw,Math.min(vb.x+vb.width-hw,x));g.setAttribute('transform',`translate(${f1(x)} ${f1(p.y+(B.pw||10)*1.05)})`);const tp=g.querySelector('.tp');if(tp)tp.setAttribute('transform',`translate(${f1(p.x-x)} 0)`)}
-function mvTag(id,t1,t2,gap,bonus){let g=document.getElementById('mvTag');const Rg=document.getElementById('riders');if(!Rg)return;
+function mvTag(id,t1,t2,gap,bonus,sprint){let g=document.getElementById('mvTag');const Rg=document.getElementById('riders');if(!Rg)return;
  if(!id){if(g)g.style.display='none';A.tag=null;return}
  if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='mvTag';g.setAttribute('pointer-events','none');g.innerHTML='<path class="tp"/><rect class="bx" rx="7" fill="rgba(40,24,12,.93)" stroke="#ffd65a" stroke-width="2"/><text class="a" text-anchor="middle" font-family="Lilita One,Nunito,sans-serif" fill="#fff"></text><text class="b" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" fill="#ffe9b0"></text>'}
  Rg.parentNode.appendChild(g);const svg=Rg.ownerSVGElement;const sc=svg&&svg.viewBox.baseVal.width?svg.getBoundingClientRect().width/svg.viewBox.baseVal.width:1;
  const fs=Math.max(8,Math.min(28,(isScreen()?20:14)/sc)),f2=fs*.8,pad=fs*.55;
- const a=g.querySelector('.a'),b=g.querySelector('.b');a.textContent=t1;if(gap){const ts=document.createElementNS('http://www.w3.org/2000/svg','tspan');ts.setAttribute('fill','#ff6b5e');ts.textContent=` (−${gap})`;a.appendChild(ts)}if(bonus){const tb=document.createElementNS('http://www.w3.org/2000/svg','tspan');tb.setAttribute('fill','#6fdc7f');tb.textContent=` +${bonus} bonus Flandrien`;a.appendChild(tb)}g.querySelector('.bx').setAttribute('stroke',gap?'#ff6b5e':bonus?'#6fdc7f':'#ffd65a');a.setAttribute('font-size',f1(fs));b.textContent=t2||'';b.setAttribute('font-size',f1(f2));b.style.display=t2?'':'none';
+ const a=g.querySelector('.a'),b=g.querySelector('.b');a.textContent=t1;const piece=(txt,col)=>{const ts=document.createElementNS('http://www.w3.org/2000/svg','tspan');ts.setAttribute('fill',col);ts.textContent=txt;a.appendChild(ts)};if(sprint)piece(` +${sprint} bonus sprint final`,'#6fdc7f');if(gap)piece(` (−${gap})`,'#ff6b5e');if(bonus)piece(` +${bonus} bonus Flandrien`,'#6fdc7f');g.querySelector('.bx').setAttribute('stroke',gap?'#ff6b5e':(bonus||sprint)?'#6fdc7f':'#ffd65a');bonus=bonus||sprint;a.setAttribute('font-size',f1(fs));b.textContent=t2||'';b.setAttribute('font-size',f1(f2));b.style.display=t2?'':'none';
  g.style.display='';const W=Math.max(a.getComputedTextLength(),t2?b.getComputedTextLength():0)+pad*2,top=fs*.5,H=pad*1.2+fs+(t2?f2*1.3:0);
  a.setAttribute('y',f1(top+pad*.6+fs*.85));b.setAttribute('y',f1(top+pad*.6+fs+f2*1.15));
  g.dataset.w=W;const bx=g.querySelector('.bx');bx.setAttribute('x',f1(-W/2));bx.setAttribute('y',f1(top));bx.setAttribute('width',f1(W));bx.setAttribute('height',f1(H));
@@ -772,7 +774,7 @@ async function playRound(L){const run=++A.run;A.busy=true;render();const ids=Obj
   if(f.up)note=' (se relève : −2)'+note;if(f.crash&&f.crash.length)note+=' · CHUTE dans le virage !';
   tick(`Tour ${L.round} · ${tName(ti)}`);
   if(f.up){A.down.delete(f.id);setRider(f.id,A.cur[f.id][0],A.cur[f.id][1])}
-  halo(f.id);badge(f.id,c,true);follow(f.id);{const ex=c==='A'?9:c==='M'?5:cv(c),bn=!f.up&&cf(c).includes('C')&&d>f.v?d-f.v:0,d0=d-bn;mvTag(f.id,`${st.riders[f.id].nm||rName(f.id)} → ${d0} case${d0>1?'s':''}`,'',!f.up&&d<ex?ex-d:0,bn)}
+  halo(f.id);badge(f.id,c,true);follow(f.id);{const sb=f.sb||0,ex=c==='A'?9:c==='M'?5:cv(c),bn=!f.up&&cf(c).includes('C')&&d>f.v?d-f.v:0;let d0,gp;if(sb){d0=f.v-sb;gp=Math.max(0,f.v-d)}else{d0=d-bn;gp=!f.up&&d<ex?ex-d:0}mvTag(f.id,`${st.riders[f.id].nm||rName(f.id)} → ${d0} case${d0>1?'s':''}`,'',gp,bn,sb)}
   const tg={};for(const k in f.p)tg[k]=f.p[k];await tweenTo(tg,320+Math.abs(d)*140);if(!alive())return;if(f.crash&&f.crash.length){for(const x of f.crash){A.down.add(x);setRider(x,A.cur[x][0],A.cur[x][1])}await wait(700);if(!alive())return}await wait(380);if(!alive())return;badge(f.id,'',false)}
  halo(null);mvTag(null);
  const sl={};for(const id of ids)if(L.fin[id][0]!==L.mid[id][0]||L.fin[id][1]!==L.mid[id][1])sl[id]=L.fin[id];
