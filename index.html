@@ -852,6 +852,7 @@ let qrLib=null;function drawQR(){const el=$('#qr');if(!el)return;
 function renderModal(){const M=$('#modal');if(!ui.modal){if(M.innerHTML)M.innerHTML='';return}
  if(ui.modal==='id'){if(M.dataset.k==='id'+ui.modalUid&&M.innerHTML)return}else if(ui.modal!=='stages'&&ui.modal!=='admbugs'&&ui.modal!=='admsubs'){if(M.dataset.k===ui.modal&&M.innerHTML)return;M.dataset.k=ui.modal}
  const row=t=>baseDeck(t).map(c=>mc(c,t)).join('');
+ const specDeck=(t,k)=>{const d=baseDeck(t).slice();for(const c of SPEC[t][k].rm){const i=d.indexOf(c);if(i>=0)d.splice(i,1)}return d.concat(SPEC[t][k].add).sort((a,b)=>cv(a)-cv(b)||(a>b?1:-1))};
  if(ui.modal==='stages'){const k='stages'+(ui.svI||0);if(M.dataset.k===k&&M.innerHTML)return;M.dataset.k=k;M.innerHTML=`<div class="mbg" data-act="closem"></div><div class="mbox card wide" role="dialog" aria-modal="true"><div class="row"><h2 style="flex:1">${st.cfg.tour?'Les étapes':'Le parcours'}</h2><button class="btn sm" data-act="closem">Fermer</button></div>${stagesView()}</div>`;return}
  if(ui.modal==='admbugs'||ui.modal==='admsubs'){const bg=ui.modal==='admbugs',k=ui.modal+(ui.admD&&ui.admD.ok?1:0)+JSON.stringify(((ui.admD||{})[bg?'bugs':'subs']||[]).map(x=>x.id||x.key));if(M.dataset.k===k&&M.innerHTML)return;M.dataset.k=k;
  M.innerHTML=`<div class="mbg" data-act="closem"></div><div class="mbox card wide" role="dialog" aria-modal="true"><div class="row" style="flex-wrap:nowrap"><h2 style="flex:1">${bg?'Signalements':'Parcours proposés'}</h2>${bg?'<button class="btn sm" data-act="aball">Tout télécharger</button>':''}<button class="btn sm" data-act="closem">Fermer</button></div>
@@ -873,11 +874,13 @@ if(ui.modal==='bug'){if(M.dataset.k==='bug'&&M.innerHTML)return;M.dataset.k='bug
  <label class="fl2"><span>Ton sprinteur</span><input id="ids" type="text" maxlength="28" value="${esc(sd.sn||'')}" placeholder="Nom de ton sprinteur"></label>
  <div class="row"><button class="btn" data-act="idrand">Aléatoire</button><button class="btn red" data-act="idok" style="flex:1">Valider</button></div></div>`;M.dataset.k='id'+ui.modalUid;return}
  const body=ui.modal==='deck'?`<div class="row"><h2 style="flex:1">Les decks de base</h2><button class="btn sm" data-act="closem">Fermer</button></div>
- <p>Chaque joueur dirige deux coureurs, et chaque coureur a son propre paquet de 15 cartes d'énergie. À chaque tour, tu pioches 4 cartes pour un coureur et tu en joues une : il avance d'autant de cases. La carte jouée est retirée de son paquet, les 3 autres y retournent.</p>
- <h3>Le rouleur</h3><div class="mrow">${row('R')}</div><p class="small">3 fois chaque carte de 3 à 7, soit 75 cases au total. Régulier : il peut mener le groupe et tenir la distance.</p>
- <h3>Le sprinteur</h3><div class="mrow">${row('S')}</div><p class="small">3 fois 2, 3, 4, 5 et 9, soit 69 cases. Plus lent en moyenne, mais ses trois 9 font la différence au sprint.</p>
+ <p>Tu diriges deux coureurs, avec 15 cartes d'énergie chacun. À ton tour, pioche 4 cartes pour un coureur et joues-en une : il avance d'autant de cases. Cette carte sort du paquet, les 3 autres y retournent.</p>
+ <h3>Le rouleur</h3><div class="mrow">${row('R')}</div>
+ <h3>Le sprinteur</h3><div class="mrow">${row('S')}</div>
  <h3>La carte Fatigue</h3><div class="mrow">${mc('X','R')}</div><p class="small">Valeur 2. Elle arrive dans le paquet d'un coureur qui termine le tour en tête de son groupe, sans personne juste devant. Plus tu en accumules, plus tes mains sont faibles.</p>
- <p class="small mute">Avec l'option spécialistes, certaines cartes sont remplacées par des cartes spéciales.</p>`
+ <p class="small mute">Avec l'option spécialistes, certaines cartes sont remplacées par des cartes spéciales.</p><button class="btn red" data-act="specdeck">Découvrir les decks spécialistes</button>`
+ :ui.modal==='specdeck'?`<div class="row"><h2 style="flex:1 1 240px">Les decks spécialistes</h2><button class="btn sm" data-act="deck">← Decks de base</button><button class="btn sm" data-act="closem">Fermer</button></div>
+ ${[['R','Les rouleurs'],['S','Les sprinteurs']].map(([t,h])=>`<h3>${h}</h3>${Object.keys(SPEC[t]).map(k=>`<div class="spd"><p style="margin:8px 0 4px"><b>${esc(SPEC[t][k].n)}</b> <span class="small mute">· ${specDeck(t,k).reduce((a,c)=>a+cv(c),0)} cases</span></p><div class="mrow">${specDeck(t,k).map(c=>mc(c,t)).join('')}</div>${TAG[k]?`<p class="small" style="margin:4px 0 0">${esc(TAG[k])}</p>`:''}</div>`).join('')}`).join('')}`
  :ui.modal==='tourrules'?`<div class="row"><h2 style="flex:1">Les règles d'un Tour</h2><button class="btn sm" data-act="closem">Fermer</button></div>
  <p>Un Tour enchaîne plusieurs étapes. Les coureurs gardent leurs cartes (et une partie de leur fatigue) d'une étape à l'autre.</p>
  <h3>Le temps de chaque étape</h3><ul class="small" style="margin:0;padding-left:20px"><li>On court chaque étape <b>jusqu'au dernier coureur</b>.</li><li>Chaque tour de jeu passé avant de franchir la ligne compte <b>1 minute</b>.</li><li>Le tour où il passe la ligne, un coureur gagne <b>10 secondes par case</b> parcourue après la ligne : 50 s sur la première case, 40 s sur la deuxième… 0 s à partir de la sixième.</li><li>Les temps s'additionnent d'une étape à l'autre : c'est le <b>classement général</b> (maillot jaune).</li></ul>
@@ -1173,7 +1176,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   const p=a==='asok'?db.raw({op:'bankSet',admin:ui.adm,cid:id,value:x,by:x.pseudo||''}).then(()=>db.raw({op:'subStatus',admin:ui.adm,key:x.key,status:'approved',name:x.name})):db.raw({op:'subStatus',admin:ui.adm,key:x.key,status:'rejected'});
   p.then(()=>{ui.admD.subs=ui.admD.subs.filter(y=>y!==x);showToast(a==='asok'?'Parcours ajouté à la banque ✓':'Proposition refusée');render()},()=>{b.disabled=false;$('#admst').textContent="Ça n'a pas marché, réessaie."});return}
  
-if(a==='bugopen'){ui.modal='bug';render();return}
+if(a==='specdeck'){ui.modal='specdeck';render();const m=$('#modal .mbox');if(m)m.scrollTop=0;return}
+ if(a==='bugopen'){ui.modal='bug';render();return}
  if(a==='bugsend'||a==='bugcopy'){const r=bugReport('joueur',($('#bugm')||{}).value),stx=$('#bugst');
   if(a==='bugcopy'){const t=bugText(r);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{stx.textContent='Rapport copié : colle-le dans un message.'},()=>{const ta=$('#bugm');ta.value=t;ta.select();stx.textContent='Sélectionne le texte et copie-le.'});return}
   b.disabled=true;stx.textContent='Envoi…';db.bugSend(r).then(()=>{stx.textContent='Merci ! Le signalement est envoyé.';setTimeout(()=>{if(ui.modal==='bug'){ui.modal=null;render()}},1600)},()=>{b.disabled=false;stx.textContent="L'envoi a échoué. Essaie « Copier le rapport »."});return}
