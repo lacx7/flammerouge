@@ -277,8 +277,8 @@ function renderBugs(){const el=$('#bugs');if(!el)return;el.innerHTML=bugs.length
 async function refresh(){try{const r=await api({op:'courseLists',uid});mine=(r.mine||[]).sort(byT);bank=(r.bank||[]).sort(byN);subDoc=r.status||{};online=true;
   const loc=lsMine();if(loc.length){for(const m of loc)await api({op:'courseSet',uid,cid:m.id,value:m});try{localStorage.removeItem('pb_mine')}catch(e){}return refresh()}}
  catch(e){online=false;mine=lsMine()}
- if(admin){try{allSubs=((await api({op:'subList',admin:adminCode})).items||[]).sort(byT)}catch(e){}try{bugs=(await api({op:'bugList',admin:adminCode})).items||[]}catch(e){bugs=[]}}
- $('#who').textContent=online?(admin?'Administrateur':'Joueur'):'Hors ligne : parcours gardés sur cet appareil';$('#adminCard').hidden=!admin;$('#bugCard').hidden=!admin;renderBugs();render()}
+ if(admin){try{allSubs=((await api({op:'subList',admin:adminCode})).items||[]).sort(byT)}catch(e){}}
+ $('#who').textContent=online?(admin?'Administrateur':'Joueur'):'Hors ligne : parcours gardés sur cet appareil';$('#adminCard').hidden=!admin;$('#bugCard').hidden=true;renderBugs();render()}
 async function init(){if(adminCode){try{admin=!!(await api({op:'adminCheck',admin:adminCode})).ok}catch(e){}}await refresh()}
 function renderAdm(){const b=$('#admBox');$('#admLogin').hidden=!admin;if(!b||!admin)return;b.innerHTML=admin?'<p class="small" style="margin:0 0 8px">Tu es connecté en administrateur sur cet appareil.</p><button class="btn sm" data-act="admout">Se déconnecter</button>'
  :'<p class="small mute" style="margin:0 0 8px">Réservé à l\'administrateur du jeu : entre ton code secret pour valider les propositions.</p><div class="row" style="flex-wrap:nowrap"><input id="admC" type="password" autocomplete="off" placeholder="Code secret"><button class="btn" data-act="admin">Entrer</button></div>'}

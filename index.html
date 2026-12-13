@@ -51,7 +51,7 @@ body.screen main .g2{grid-template-columns:minmax(0,1fr)}body.screen #tick{font-
 #board{position:relative;width:100%;max-width:1240px;margin:0 auto;border-radius:18px;overflow:hidden;border:9px solid #3b2312;box-shadow:inset 0 0 0 2px #8a5a32,0 10px 0 #2c190c,0 18px 30px rgba(0,0,0,.45);background:#5f9a3f}
 #board svg{display:block;width:100%;height:auto}
 #tick{position:fixed;left:50%;bottom:16px;top:auto;transform:translateX(-50%);z-index:40;display:none;align-items:center;gap:10px;max-width:min(92%,640px);padding:8px 8px 8px 16px;border-radius:14px;background:rgba(40,24,12,.92);color:#fff6e3;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
-#tick.on{display:flex}.bugl{display:inline-block;margin:14px 0 0;padding:4px 0;border:0;background:none;color:rgba(251,233,200,.6);font:700 13px Nunito,sans-serif;text-decoration:underline;cursor:pointer}.bugl:hover{color:#fbe9c8}#foot .admdot{float:right;margin-top:16px}.admdot{display:block;margin:18px 0 0 auto;width:14px;height:14px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.08);cursor:pointer}#tick span{flex:1}
+#tick.on{display:flex}.adm .admn{display:inline-block;min-width:22px;padding:0 7px;border-radius:99px;background:var(--red);color:#fff;font-size:13px;line-height:22px;text-align:center;vertical-align:2px}.admlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.admlist li{display:grid;gap:4px;padding:10px;border-radius:12px;background:#f5e7c6}.admlist .row{gap:6px;margin-top:4px}.admscroll{max-height:62vh;overflow:auto}.bugl{display:inline-block;margin:14px 0 0;padding:4px 0;border:0;background:none;color:rgba(251,233,200,.6);font:700 13px Nunito,sans-serif;text-decoration:underline;cursor:pointer}.bugl:hover{color:#fbe9c8}#foot .admdot{float:right;margin-top:16px}.admdot{display:block;margin:18px 0 0 auto;width:14px;height:14px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.08);cursor:pointer}#tick span{flex:1}
 .legend{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;padding:12px 0 0}
 .legend span{display:inline-flex;align-items:center;gap:6px;background:var(--paper);border-radius:99px;padding:3px 11px 3px 5px;font-size:13px;font-weight:700;box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .legend i{width:20px;height:13px;border-radius:4px;display:inline-block}
@@ -488,6 +488,24 @@ function bugReport(kind,msg){let state=null,seatsCopy=null;try{const j=JSON.stri
   ctx:{mode,code,phase:st&&st.phase,round:st&&st.round,stage:st&&st.tour?st.tour.i:null,host:!!(st&&me.uid&&st.host===me.uid),screen:typeof isScreen==='function'?isScreen():false,joueur:me.name||'',uid:me.uid,modal:ui.modal||null,anim:typeof A!=='undefined'&&A.busy,ui_err:ui.err||''},
   device:{ua:navigator.userAgent,ecran:innerWidth+'x'+innerHeight,dpr:devicePixelRatio,lang:navigator.language,url:location.host+location.pathname},
   depuis_ouverture_s:Math.round((Date.now()-BUG.t0)/1000),errors:BUG.err.map(({k,...x})=>x),log:BUG.log.slice(-60),state,seats:seatsCopy}}
+// ---- Espace administrateur sur la page d'accueil ----
+const PHN={lobby:'salon',draft:'choix des spécialistes',place:'placement',bid:'échappée',race:'course',end:'fin de course',stage:"fin d'étape",tourEnd:'fin du Tour'};
+async function admInit(){let c='';try{c=localStorage.getItem('fr_admin')||''}catch(e){}if(!c||!db||!db.adminCheck)return;try{const r=await db.adminCheck(c);if(r&&r.ok){ui.adm=c;render();admLoad()}}catch(e){}}
+async function admLoad(){if(!ui.adm||!db||!db.raw)return;ui.admD=ui.admD||{bugs:[],subs:[]};
+ try{const[b,s]=await Promise.all([db.raw({op:'bugList',admin:ui.adm}),db.raw({op:'subList',admin:ui.adm})]);ui.admD={bugs:b.items||[],subs:(s.items||[]).filter(x=>x.status==='pending').sort((x,y)=>(y.t||0)-(x.t||0)),ok:true}}catch(e){ui.admD.err=true}
+ render()}
+function admCard(){const D=ui.admD||{},nb=(D.bugs||[]).length,ns=(D.subs||[]).length,ld=!D.ok;
+ return`<div class="card grid adm"><div class="row" style="flex-wrap:nowrap"><h2 style="flex:1;margin:0">Espace administrateur</h2><button class="btn sm" data-act="admout">Se déconnecter</button></div>
+ <div class="modes"><button class="mode" data-act="admbugs"><b>Signalements de bugs${nb?` <span class="admn">${nb}</span>`:''}</b><span>${ld?'Chargement…':nb?nb+' ces 3 derniers jours':'Aucun ces 3 derniers jours'}</span></button>
+ <button class="mode" data-act="admsubs"><b>Parcours proposés${ns?` <span class="admn">${ns}</span>`:''}</b><span>${ld?'Chargement…':ns?ns+' à valider':'Aucun en attente'}</span></button>
+ <a class="mode studio" href="studio.html"><b>Studio en administrateur</b><span>Pour retoucher un parcours avant de le valider, ou modifier la banque.</span></a></div></div>`}
+function admBugsHTML(){const L=(ui.admD||{}).bugs||[];return L.length?`<ul class="admlist">${L.map((r,i)=>{const c=r.ctx||{},e=(r.errors||[])[0],dv=(r.device&&r.device.ua)||'';const os=/iPhone|iPad/.test(dv)?'iPhone':/Android/.test(dv)?'Android':/Mac/.test(dv)?'Mac':/Windows/.test(dv)?'Windows':'';
+ return`<li><div><b>${r.kind==='auto'?'⚠️ Erreur automatique':'🐞 '+esc(c.joueur||'Un joueur')}</b> <span class="small mute">· ${new Date(r.t).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
+ <div class="small">${r.msg?esc(r.msg):e?esc(e.msg):'<span class="mute">Pas de message</span>'}</div>
+ <div class="small mute">${esc([c.mode==='online'?'en ligne'+(c.code?' · partie '+c.code:''):c.mode==='local'?'solo / même écran':c.mode||'accueil',PHN[c.phase]||c.phase||'',c.round?'tour '+c.round:'',c.host?'hôte':'',os,r.device&&r.device.ecran].filter(Boolean).join(' · '))}${(r.errors||[]).length?' · '+r.errors.length+' erreur(s)':''}</div>
+ <div class="row"><button class="btn sm" data-act="abcp" data-i="${i}">Copier pour Claude</button><button class="btn sm" data-act="abrm" data-i="${i}">Supprimer</button></div></li>`}).join('')}</ul>`:'<p class="small mute">Aucun signalement ces 3 derniers jours.</p>'}
+function admSubsHTML(){const L=(ui.admD||{}).subs||[];return L.length?`<ul class="admlist">${L.map((x,i)=>`<li><div><b>${esc(x.name||'Sans nom')}</b> <span class="small mute">· par ${esc(x.pseudo||'un joueur')}${x.segs?' · '+x.segs.reduce((a,g)=>a+(g.n||0),0)+' cases':''}</span></div>${x.msg?`<div class="small">« ${esc(x.msg)} »</div>`:''}
+ <div class="row"><button class="btn sm red" data-act="asok" data-i="${i}">Ajouter à la banque</button><button class="btn sm" data-act="asno" data-i="${i}">Refuser</button><a class="btn sm" href="studio.html">Retoucher dans le Studio</a></div></li>`).join('')}</ul>`:'<p class="small mute">Aucun parcours en attente de validation.</p>'}
 function bugLink(){return'<button class="bugl" data-act="bugopen">Signaler un problème</button>'}
 function bugText(r){const d=x=>new Date(x).toLocaleString('fr-FR');return['Signalement Flamme Rouge ('+(r.kind==='auto'?'erreur automatique':'joueur')+') · '+d(r.t),'Message : '+(r.msg||'—'),'Contexte : '+JSON.stringify(r.ctx),'Appareil : '+JSON.stringify(r.device),'Erreurs : '+JSON.stringify(r.errors),'Dernières actions : '+JSON.stringify(r.log),'État : '+JSON.stringify(r.state)].join('\n')}
 const ui={err:'',dbTried:false,pick:null,reveal:null,placeRider:null,draftSel:{R:'',S:''},confirmHost:false,joinCode:''};
@@ -537,7 +555,7 @@ function remoteDb(){
  const start=code=>{const p=P(code);if(!p.t){p.t=setInterval(()=>{if(!document.hidden)tick(code)},1500);tick(code)}else if(p.ver>=0)fire(p)};
  const stop=code=>{const p=polls[code];if(p&&!p.g.size&&!p.s.size){clearInterval(p.t);delete polls[code]}};
  const parse=path=>{const a=path.split('/');return{code:a[1],uid:a[3]||null}};
- return{bugSend:v=>api({op:'bugSend',value:v}),adminCheck:c=>api({op:'adminCheck',admin:c}),courseLists:uid=>api({op:'courseLists',uid}),brainGet:async()=>(await api({op:'getBrain'})).value,brainSet:async v=>{await api({op:'setBrain',value:v})},doc(path){const{code,uid}=parse(path);return{
+ return{raw:api,bugSend:v=>api({op:'bugSend',value:v}),adminCheck:c=>api({op:'adminCheck',admin:c}),courseLists:uid=>api({op:'courseLists',uid}),brainGet:async()=>(await api({op:'getBrain'})).value,brainSet:async v=>{await api({op:'setBrain',value:v})},doc(path){const{code,uid}=parse(path);return{
    async get(){const r=await api(uid?{op:'getSeat',code,uid}:{op:'getGame',code});return{exists:!!r.value,data:()=>r.value?clone(r.value):undefined}},
    async set(v){const p=P(code);p.wgen++;await api({op:uid?'setSeat':'setGame',code,uid,value:v});p.wgen++;tick(code)},
    async delete(){if(uid){P(code).wgen++;await api({op:'delSeat',code,uid});tick(code)}},
@@ -552,7 +570,7 @@ async function initCaps(){const use=window.claude&&window.claude.use;
  else if(/^https?:$/.test(location.protocol)){try{const r=await fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"op":"ping"}'});const j=await r.json().catch(()=>({}));if(j.ok)db=remoteDb();else ui.server=j.error==='no_store'?'nostore':'none'}catch(e){ui.server='none'}}
  let id=null;try{id=user?await user.id():null}catch(e){}
  if(!id){try{id=localStorage.getItem('fr_uid');if(!id){id='g'+Math.random().toString(36).slice(2,10);localStorage.setItem('fr_uid',id)}}catch(e){id='g'+Math.random().toString(36).slice(2,10)}}
- me.uid=String(id).replace(/[^A-Za-z0-9_\-~:@+]/g,'_').slice(0,80);ui.dbTried=true;render();loadBrain().then(render).then(resume)}
+ me.uid=String(id).replace(/[^A-Za-z0-9_\-~:@+]/g,'_').slice(0,80);ui.dbTried=true;render();loadBrain().then(render).then(resume).then(admInit)}
 // Reprise après une fermeture de l'onglet (Safari sur iPhone ferme souvent les onglets en arrière-plan)
 let sessT=0;function sessSave(){if(!mode||!st)return;if(sessT)return;sessT=setTimeout(()=>{sessT=0;if(!mode||!st)return;try{
  const o=mode==='online'?{m:'online',c:code,t:Date.now()}:{m:'local',t:Date.now(),st,seats,lsN};localStorage.setItem('fr_sess',JSON.stringify(o))}catch(e){}},700)}
@@ -811,7 +829,7 @@ function rankList(){const T=st.track,R=st.riders,J=jerseys();const done=Object.k
  return`<ol class="rk">${done.concat(ids).map((id,i)=>{const ti=rid2team(id);const left=T.F-R[id].sq;return`<li><span class="n">${i+1}</span>${av(tCol(ti))}<span>${st.riders[id].nm?`${esc(st.riders[id].nm)} <span class="mute small">${esc(tName(ti))} · ${st.riders[id].ty}</span>`:`${esc(tName(ti))} <span class="mute small">${rName(id)}</span>`} ${jIco(J[id])}</span><span class="num small mute">${R[id].done?'arrivé · '+fmtT(R[id].min*60+R[id].sec):left>0?left+' cases'+(isTour()&&R[id].min?' · '+R[id].min+' min':''):'arrivé'}</span></li>`}).join('')}</ol>`}
 
 function render(){const P=$('#panel');renderMeta();renderModal();const err=ui.err?`<div class="err" role="alert">${esc(ui.err)}</div>`:'';
- if(!mode){$('#action').innerHTML='';P.innerHTML=err+homeHTML();$('#foot').innerHTML=bugLink()+(db&&db.adminCheck?'<button class="admdot" data-act="admopen" aria-label="Administration"></button>':'');return}
+ if(!mode){$('#action').innerHTML='';P.innerHTML=err+homeHTML();$('#foot').innerHTML=bugLink()+(db&&db.adminCheck&&!ui.adm?'<button class="admdot" data-act="admopen" aria-label="Administration"></button>':'');return}
  sessSave();let h='';const ph=st&&st.phase;if(ph!==BUG.lph){blog({phase:ph,r:st&&st.round,mode});BUG.lph=ph}
  document.body.classList.toggle('screen',isScreen()&&ph!=='lobby');document.body.classList.toggle('screenlobby',isScreen()&&ph==='lobby');document.body.classList.toggle('phone',isPhone());document.body.classList.toggle('nob',!!svPh());document.body.classList.toggle('nobw',!!svPh()&&isSmall());document.body.classList.toggle('showboard',isPhone()&&(ph==='place'||!!ui.showBoard));
  if(st&&isScreen()&&!['lobby','stage','end','tourEnd'].includes(ph)){$('#action').innerHTML='';P.innerHTML=err+screenHTML();$('#foot').innerHTML=bugLink();drawSpots();return}
@@ -830,10 +848,14 @@ let qrLib=null;function drawQR(){const el=$('#qr');if(!el)return;
  if(window.QRCode)return go();if(!qrLib){qrLib=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
  qrLib.then(()=>{if($('#qr'))go2()}).catch(()=>{const e2=$('#qr');if(e2)e2.remove()});function go2(){const e2=$('#qr');if(!e2)return;try{e2.innerHTML='';new QRCode(e2,{text:joinUrl(),width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){e2.remove()}}}
 function renderModal(){const M=$('#modal');if(!ui.modal){if(M.innerHTML)M.innerHTML='';return}
- if(ui.modal==='id'){if(M.dataset.k==='id'+ui.modalUid&&M.innerHTML)return}else if(ui.modal!=='stages'){if(M.dataset.k===ui.modal&&M.innerHTML)return;M.dataset.k=ui.modal}
+ if(ui.modal==='id'){if(M.dataset.k==='id'+ui.modalUid&&M.innerHTML)return}else if(ui.modal!=='stages'&&ui.modal!=='admbugs'&&ui.modal!=='admsubs'){if(M.dataset.k===ui.modal&&M.innerHTML)return;M.dataset.k=ui.modal}
  const row=t=>baseDeck(t).map(c=>mc(c,t)).join('');
  if(ui.modal==='stages'){const k='stages'+(ui.svI||0);if(M.dataset.k===k&&M.innerHTML)return;M.dataset.k=k;M.innerHTML=`<div class="mbg" data-act="closem"></div><div class="mbox card wide" role="dialog" aria-modal="true"><div class="row"><h2 style="flex:1">${st.cfg.tour?'Les étapes':'Le parcours'}</h2><button class="btn sm" data-act="closem">Fermer</button></div>${stagesView()}</div>`;return}
- if(ui.modal==='bug'){if(M.dataset.k==='bug'&&M.innerHTML)return;M.dataset.k='bug';const on=!!(db&&db.bugSend);M.innerHTML=`<div class="mbg" data-act="closem"></div><div class="mbox card" role="dialog" aria-modal="true"><div class="row"><h2 style="flex:1">Signaler un problème</h2><button class="btn sm" data-act="closem">Fermer</button></div>
+ if(ui.modal==='admbugs'||ui.modal==='admsubs'){const bg=ui.modal==='admbugs',k=ui.modal+(ui.admD&&ui.admD.ok?1:0)+JSON.stringify(((ui.admD||{})[bg?'bugs':'subs']||[]).map(x=>x.id||x.key));if(M.dataset.k===k&&M.innerHTML)return;M.dataset.k=k;
+ M.innerHTML=`<div class="mbg" data-act="closem"></div><div class="mbox card wide" role="dialog" aria-modal="true"><div class="row" style="flex-wrap:nowrap"><h2 style="flex:1">${bg?'Signalements':'Parcours proposés'}</h2>${bg?'<button class="btn sm" data-act="aball">Tout télécharger</button>':''}<button class="btn sm" data-act="closem">Fermer</button></div>
+ ${bg?'<p class="small mute" style="margin:0">Les 3 derniers jours. Envoyés par les joueurs, ou automatiquement quand le jeu rencontre une erreur.</p>':''}<div class="admscroll">${bg?admBugsHTML():admSubsHTML()}</div><p class="small" id="admst" style="margin:0"></p></div>`;return}
+ 
+if(ui.modal==='bug'){if(M.dataset.k==='bug'&&M.innerHTML)return;M.dataset.k='bug';const on=!!(db&&db.bugSend);M.innerHTML=`<div class="mbg" data-act="closem"></div><div class="mbox card" role="dialog" aria-modal="true"><div class="row"><h2 style="flex:1">Signaler un problème</h2><button class="btn sm" data-act="closem">Fermer</button></div>
  <label class="fl2"><span>Qu'est-ce qui s'est passé ?</span><textarea id="bugm" rows="4" maxlength="2000" placeholder="Ex. Mon sprinteur n'a pas avancé alors que j'avais joué un 5" style="width:100%;font:inherit;padding:8px;border-radius:10px;border:2px solid var(--line)"></textarea></label>
  <p class="small mute" style="margin:0">L'état de la partie, les dernières actions et le type d'appareil seront joints, pour retrouver le problème.</p><p class="small" id="bugst" style="margin:0"></p>
  <div class="row">${on?'<button class="btn red" data-act="bugsend" style="flex:1">Envoyer</button>':''}<button class="btn${on?'':' red'}" data-act="bugcopy"${on?'':' style="flex:1"'}>Copier le rapport</button></div></div>`;setTimeout(()=>{const t=$('#bugm');t&&t.focus()},0);return}
@@ -905,7 +927,7 @@ function homeHTML(){const online=!!db;const multi=ui.homeMode==='multi';
  :`<button class="btn sm" data-act="homeback" style="justify-self:start">← Retour</button><p class="small mute" style="margin:0">${!ui.dbTried?'Connexion au serveur de parties…':ui.server==='nostore'?"Le serveur de parties n'est pas encore branché : ajoute une base Upstash Redis au projet Vercel, puis redéploie le site.":"Le jeu en ligne n'est pas disponible ici."}</p>`;
  return`<div class="home"><div class="card h-top"><div class="heroArt">${heroArt()}</div><h1>Flamme Rouge</h1><p class="lead">Le célèbre jeu de plateau de cyclisme. Incarne un rouleur et un sprinteur, et bats-toi pour gagner la course.</p></div>
  <div class="card h-info"><div class="row" style="margin-bottom:10px"><button class="btn" data-act="tuto">Comment jouer (vidéo)</button><button class="btn" data-act="deck">Découvrir le deck de base</button></div>${rules}</div>
- <div class="card grid h-go"><h2>${multi?'Jouer à plusieurs':'Entrer dans la course'}</h2>${multi?multiBox:choose}</div></div>`}
+ <div class="card grid h-go"><h2>${multi?'Jouer à plusieurs':'Entrer dans la course'}</h2>${multi?multiBox:choose}</div>${!multi&&ui.adm?admCard():''}</div>`}
 
 function courseOpts(){if(!ui.cl&&!ui.clLoad&&db&&db.courseLists){ui.clLoad=1;db.courseLists(me.uid).then(r=>{ui.cl=r;render()}).catch(()=>{ui.clLoad=0})}const L=ui.cl||{};const g=(lab,a)=>a&&a.length?`<optgroup label="${lab}">${a.map(c=>`<option value="${esc(csId(c))}">${esc(c.name)}</option>`).join('')}</optgroup>`:'';return g('Mes parcours (Studio)',L.mine)+g('Banque de parcours',L.bank)}
 function lobbyHTML(){const H=seatList(),c=st.cfg,host=isHost();const nb=nbTeams();
@@ -1133,11 +1155,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='deck'||a==='tuto'||a==='tourrules'){ui.modal=a;render();return}
  if(a==='closem'){ui.modal=null;render();return}
  if(a==='admopen'){ui.modal='adm';render();return}
- if(a==='bugopen'){ui.modal='bug';render();return}
+ if(a==='admbugs'||a==='admsubs'){ui.modal=a;render();admLoad();return}
+ if(a==='admout'){try{localStorage.removeItem('fr_admin')}catch(e){}ui.adm=null;ui.admD=null;render();return}
+ if(a==='abcp'){const r=ui.admD.bugs[+b.dataset.i];if(!r)return;const st0=$('#admst');(navigator.clipboard?navigator.clipboard.writeText(bugText(r)):Promise.reject()).then(()=>{st0.textContent='Rapport copié : colle-le dans ta conversation avec Claude.'},()=>{st0.textContent='Copie impossible sur cet appareil : utilise « Tout télécharger ».'});return}
+ if(a==='abrm'){const r=ui.admD.bugs[+b.dataset.i];if(!r)return;b.disabled=true;db.raw({op:'bugDel',admin:ui.adm,id:r.id}).then(()=>{ui.admD.bugs=ui.admD.bugs.filter(x=>x!==r);render()},()=>{b.disabled=false;$('#admst').textContent='Suppression impossible.'});return}
+ if(a==='aball'){const u=URL.createObjectURL(new Blob([JSON.stringify(ui.admD.bugs||[],null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download='signalements-flamme-rouge-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
+ if(a==='asok'||a==='asno'){const x=ui.admD.subs[+b.dataset.i];if(!x)return;b.disabled=true;const id=x.bank||x.cid;
+  const p=a==='asok'?db.raw({op:'bankSet',admin:ui.adm,cid:id,value:x,by:x.pseudo||''}).then(()=>db.raw({op:'subStatus',admin:ui.adm,key:x.key,status:'approved',name:x.name})):db.raw({op:'subStatus',admin:ui.adm,key:x.key,status:'rejected'});
+  p.then(()=>{ui.admD.subs=ui.admD.subs.filter(y=>y!==x);showToast(a==='asok'?'Parcours ajouté à la banque ✓':'Proposition refusée');render()},()=>{b.disabled=false;$('#admst').textContent="Ça n'a pas marché, réessaie."});return}
+ 
+if(a==='bugopen'){ui.modal='bug';render();return}
  if(a==='bugsend'||a==='bugcopy'){const r=bugReport('joueur',($('#bugm')||{}).value),stx=$('#bugst');
   if(a==='bugcopy'){const t=bugText(r);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{stx.textContent='Rapport copié : colle-le dans un message.'},()=>{const ta=$('#bugm');ta.value=t;ta.select();stx.textContent='Sélectionne le texte et copie-le.'});return}
   b.disabled=true;stx.textContent='Envoi…';db.bugSend(r).then(()=>{stx.textContent='Merci ! Le signalement est envoyé.';setTimeout(()=>{if(ui.modal==='bug'){ui.modal=null;render()}},1600)},()=>{b.disabled=false;stx.textContent="L'envoi a échoué. Essaie « Copier le rapport »."});return}
- if(a==='admok'){const c=($('#admc')&&$('#admc').value||'').trim();if(!c)return;db.adminCheck(c).then(r=>{if(r&&r.ok){try{localStorage.setItem('fr_admin',c)}catch(e){}location.href='studio.html'}else $('#admerr').textContent='Code incorrect.'}).catch(()=>{$('#admerr').textContent='Serveur injoignable, réessaie.'});return}
+ if(a==='admok'){const c=($('#admc')&&$('#admc').value||'').trim();if(!c)return;db.adminCheck(c).then(r=>{if(r&&r.ok){try{localStorage.setItem('fr_admin',c)}catch(e){}ui.adm=c;ui.modal=null;admLoad();render()}else $('#admerr').textContent='Code incorrect.'}).catch(()=>{$('#admerr').textContent='Serveur injoignable, réessaie.'});return}
  if(a==='speed'){A.speed=A.speed===2?1:2;try{localStorage.setItem('fr_speed',A.speed)}catch(e){}$('#spd').textContent=A.speed===2?'×1':'×2';return}
  if(a==='rmst'){const c=st.cfg;c.stages=c.stages.filter((x,i)=>i!==+b.dataset.i);if(c.stages.length<2)c.rest=false;saveState();return}
  if(a==='upst'){const c=st.cfg,i=+b.dataset.i;const a2=c.stages.slice();[a2[i-1],a2[i]]=[a2[i],a2[i-1]];c.stages=a2;saveState();return}
