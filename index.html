@@ -916,7 +916,14 @@ function homeHTML(){const online=!!db;const multi=ui.homeMode==='multi';
  <li><b>Ravitaillement :</b> 3 files ; si tu en pars, ta carte vaut au moins 4 et tu te débarrasses de 2 cartes Fatigue.</li>
  <li><b>Aspiration :</b> un groupe séparé d'une seule case vide du groupe devant avance d'une case (pas en montée ni sur les pavés).</li>
  <li><b>Fatigue :</b> chaque coureur sans personne juste devant prend une carte Fatigue (valeur 2).</li>
- <li><b>Arrivée :</b> à la fin du tour où quelqu'un passe la ligne, celui qui est allé le plus loin gagne.</li></ul></details>`;
+ <li><b>Sprint final :</b> sur une arrivée plate, un sprinteur qui part du dernier kilomètre (après la flamme rouge) dans la roue d'un coureur avance de +1, ou de +2 derrière son coéquipier. Le bonus passe avant : s'il est bloqué ensuite, il s'arrête juste derrière.</li>
+ <li><b>Arrivée :</b> à la fin du tour où quelqu'un passe la ligne, celui qui est allé le plus loin gagne.</li></ul></details>
+ <details><summary>Nos règles maison</summary><p class="small mute" style="margin:6px 0 0">Ce qui change par rapport au jeu de plateau :</p><ul class="small">
+ <li><b>Montée :</b> avec une carte au-dessus de 5, on s'arrête au pied de la côte (ou on avance de 5 si le pied est plus proche), au lieu d'être simplement limité à 5.</li>
+ <li><b>Ravitaillement :</b> en partant d'une case de ravitaillement, on se débarrasse de 2 cartes Fatigue.</li>
+ <li><b>Sprint final :</b> bonus de +1 dans la roue d'un coureur, +2 dans celle d'un coéquipier, après la flamme rouge sur une arrivée plate.</li>
+ <li><b>Spécialistes :</b> pas de limite par spécialité, plusieurs équipes peuvent prendre le même ; en ligne, tout le monde choisit en même temps.</li>
+ <li><b>Grand Tour :</b> le vainqueur est le premier du classement général (pas de Points du Tour), et à la fin chaque maillot va au vrai premier de son classement, même s'il en gagne plusieurs.</li></ul></details>`;
  const nameField=`<label for="name"><b>Ton nom de coureur</b></label><input id="name" type="text" maxlength="24" value="${esc(me.name)}" placeholder="Ex. Bernard" autocomplete="nickname">`;
  const choose=`<div class="modes"><button class="mode" data-act="solo"><b>Jeu solo</b><span>Toi contre l'ordinateur. Pas de code, pas d'attente : tu règles et tu pars.</span></button>
  <button class="mode" data-act="multi"><b>Multijoueur</b><span>Avec tes amis, sur un grand écran ou chacun sur son téléphone.</span></button>
