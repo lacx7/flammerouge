@@ -481,7 +481,8 @@ const me={uid:null,name:''};
 const BUG={err:[],log:[],sent:0,t0:Date.now()};
 function blog(x){BUG.log.push(Object.assign({t:Date.now()},x));if(BUG.log.length>80)BUG.log.shift()}
 function bugErr(msg,at,stack){const k=String(msg)+'|'+at;if(BUG.err.some(x=>x.k===k))return;BUG.err.push({k,t:Date.now(),msg:String(msg).slice(0,300),at:at||'',stack:String(stack||'').slice(0,1500),ph:st&&st.phase});if(BUG.err.length>20)BUG.err.shift();
- if(BUG.sent<3&&typeof db!=='undefined'&&db&&db.bugSend){BUG.sent++;setTimeout(()=>{try{db.bugSend(bugReport('auto','')).catch(()=>{})}catch(e){}},1200)}}
+ const opaque=/^Script error\.?$/i.test(String(msg))&&!stack; // erreur venue d'un script extérieur (extension, bloqueur…) : le navigateur en cache tout le détail
+ if(!opaque&&BUG.sent<3&&typeof db!=='undefined'&&db&&db.bugSend){BUG.sent++;setTimeout(()=>{try{db.bugSend(bugReport('auto','')).catch(()=>{})}catch(e){}},1200)}}
 addEventListener('error',e=>bugErr(e.message||'Erreur',(String(e.filename||'').split('/').pop()||'page')+':'+(e.lineno||0)+':'+(e.colno||0),e.error&&e.error.stack));
 addEventListener('unhandledrejection',e=>{const r=e.reason;bugErr('Promesse rejetée : '+(r&&(r.message||r.code)||String(r)),'',r&&r.stack)});
 function bugReport(kind,msg){let state=null,seatsCopy=null;try{const j=JSON.stringify(st);state=j&&j.length<110000?JSON.parse(j):{trop_gros:j.length,phase:st&&st.phase,round:st&&st.round}}catch(e){}
@@ -847,7 +848,7 @@ function fitTray(){const t=$('#action .tray');const on=!!t&&innerWidth<=700;docu
 addEventListener('resize',()=>fitTray());
 let qrLib=null;function drawQR(){const el=$('#qr');if(!el)return;
  const go=()=>{try{el.innerHTML='';new QRCode(el,{text:joinUrl(),width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.remove()}};
- if(window.QRCode)return go();if(!qrLib){qrLib=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
+ if(window.QRCode)return go();if(!qrLib){qrLib=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.crossOrigin='anonymous';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)})}
  qrLib.then(()=>{if($('#qr'))go2()}).catch(()=>{const e2=$('#qr');if(e2)e2.remove()});function go2(){const e2=$('#qr');if(!e2)return;try{e2.innerHTML='';new QRCode(e2,{text:joinUrl(),width:170,height:170,correctLevel:QRCode.CorrectLevel.M})}catch(e){e2.remove()}}}
 function renderModal(){const M=$('#modal');if(!ui.modal){if(M.innerHTML)M.innerHTML='';return}
  if(ui.modal==='id'){if(M.dataset.k==='id'+ui.modalUid&&M.innerHTML)return}else if(ui.modal!=='stages'&&ui.modal!=='admbugs'&&ui.modal!=='admsubs'){if(M.dataset.k===ui.modal&&M.innerHTML)return;M.dataset.k=ui.modal}
