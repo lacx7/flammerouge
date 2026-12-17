@@ -334,6 +334,8 @@ function goPlace(){const T=st.track,R=st.riders;
  let hum=st.teams.map((t,i)=>isPl(t)?i:-1).filter(i=>i>=0);
  if(isTour()&&st.tour.i>0){const gc=gcOrder();const best=ti=>Math.min(...teamRiders(ti).map(id=>gc.indexOf(id)));hum=shuffle(hum).sort((a,b)=>best(b)-best(a))}else hum=shuffle(hum);
  st.toks=isTour()?makeToks(T):[];
+ // Course d'un jour ou 1re étape d'un Tour : placement tiré au sort (les débutants n'ont pas à choisir)
+ if(!(isTour()&&st.tour.i>0)){for(const id of shuffle(hum.flatMap(ti=>teamRiders(ti))).filter(id=>R[id].sq<0)){for(let q=T.S-1;q>=0;q--){const l=freeLane(q,id);if(l>=0){R[id].sq=q;R[id].lane=l;break}}}st.place={steps:[],i:0,rand:true};st.phase='place';afterPlace();return}
  st.place={steps:hum.concat(hum),i:0};st.phase='place';if(!hum.length)afterPlace()}
 function applyPlace(ti,pl){const r=st.riders[pl.rid];if(!r||rid2team(pl.rid)!==ti||r.sq>=0)return false;if(!(pl.sq>=0&&pl.sq<st.track.S))return false;
  if(!LN(pl.sq).includes(pl.lane)||at(pl.sq).some(o=>st.riders[o].lane===pl.lane))return false;
