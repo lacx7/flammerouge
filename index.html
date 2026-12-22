@@ -402,7 +402,7 @@ function finalBonus(){const TT=st.tour,n=TT.n,col=(n<=7||st.teams.length===2)?0:
 function hostStep(){
  if(st.phase==='draft'&&st.draft.sim){const d=st.draft;let ch=false;for(const ti of d.order){if(st.phase!=='draft')break;if(d.done[ti])continue;const tm=st.teams[ti];if(tm.k==='a'){applyDraft(aiDraft(ti),ti);ch=true;continue}const x=seats[tm.uid]&&seats[tm.uid].draft;if(x&&x.g===st.gid&&x.k==='s'){applyDraft(x,ti);ch=true}}if(ch)return true}
  else if(st.phase==='draft'){const d=st.draft,tm=st.teams[d.order[d.i]];if(tm.k==='a'){applyDraft(aiDraft());return true}const s=seats[tm.uid],x=s&&s.draft;if(x&&x.g===st.gid&&x.k===d.i){applyDraft(x);return true}}
- else if(st.phase==='place'){const ti=st.place.steps[st.place.i];if(st.teams[ti].k==='a'){return applyPlace(ti,aiPlace(ti))}const s=seats[st.teams[ti].uid],x=s&&s.place;if(x&&x.g===st.gid&&x.k===st.place.i&&x.st===(st.tour?st.tour.i:0)){if(applyPlace(ti,x))return true}}
+ else if(st.phase==='place'){const ti=st.place.steps[st.place.i];if(st.teams[ti].k==='a'){return applyPlace(ti,aiPlace(ti))}const s=seats[st.teams[ti].uid],x=s&&s.place;if(x&&x.g===st.gid&&x.k===st.place.i&&x.st===(st.tour?st.tour.i:0)&&(x.t||0)!==st.place.rej){if(applyPlace(ti,x))return true;st.place.rej=x.t||0;return true}}
  else if(st.phase==='race'){if(allPicked()){resolve();return true}}
  else if(st.phase==='bid'){if(st.teams.every((tm,ti)=>tm.k!=='h'||bidOk(ti))){resolveBid();return true}}
  return false}
@@ -734,7 +734,7 @@ function drawSpots(){const sp=$('#spots');if(!sp||!st||!B.geo)return;let h='';co
   h+=`<circle data-spot="${s},${l}" cx="${f1(p.x)}" cy="${f1(p.y)}" r="${f1(B.geo.q*.22)}" fill="rgba(255,214,90,.35)" stroke="#ffd65a" stroke-width="2.5" stroke-dasharray="4 3" style="cursor:pointer"/>`}}
  sp.innerHTML=h}
 $('#board').addEventListener('click',e=>{const t=e.target.closest('[data-spot]');if(!t)return;const[s,l]=t.dataset.spot.split(',').map(Number);
- writeSeat(actingUid(),{place:{g:st.gid,k:st.place.i,st:st.tour?st.tour.i:0,rid:ui.placeRider,sq:s,lane:l}});ui.placeRider=null;drawSpots()});
+ writeSeat(actingUid(),{place:{g:st.gid,k:st.place.i,st:st.tour?st.tour.i:0,t:Date.now(),rid:ui.placeRider,sq:s,lane:l}});ui.placeRider=null;drawSpots()});
 let rsT,lastW=0;new ResizeObserver(()=>{clearTimeout(rsT);rsT=setTimeout(()=>{const w=Math.round($('#board').clientWidth);if(w&&w!==lastW){lastW=w;if(st&&mode)updateBoard()}},120)}).observe($('#board'));
 
 /* ---------- animation du tour ---------- */
@@ -790,7 +790,7 @@ async function playRound(L){const run=++A.run;A.busy=true;render();const ids=Obj
 /* ---------- qui joue ---------- */
 function curTeam(){if(st.phase==='draft')return st.draft.sim?-1:st.draft.order[st.draft.i];if(st.phase==='place')return st.place.steps[st.place.i];return -1}
 function actingUid(){if(mode==='online')return me.uid;if(st.phase==='draft'||st.phase==='place'){const ti=curTeam();return ti>=0?st.teams[ti].uid:null}return ui.reveal}
-function placeTurnMine(){const ti=curTeam();if(ti<0)return false;const u=st.teams[ti].uid,s=seats[u];return u===actingUid()&&!(s&&s.place&&s.place.g===st.gid&&s.place.k===st.place.i&&s.place.st===(st.tour?st.tour.i:0))}
+function placeTurnMine(){const ti=curTeam();if(ti<0)return false;const u=st.teams[ti].uid,s=seats[u];return u===actingUid()&&!(s&&s.place&&s.place.g===st.gid&&s.place.k===st.place.i&&s.place.st===(st.tour?st.tour.i:0)&&(s.place.t||0)!==st.place.rej)}
 
 /* ---------- cartes ---------- */
 function cardHTML(c,id,i,on,sq){const ty=c==='X'?'x':st.riders[id].ty;const f=cf(c),v=cv(c),ev0=moveVal(st.track,sq,c),ev=st.riders[id].cr?(v<=2?0:Math.max(0,ev0-2)):ev0;
@@ -1030,7 +1030,7 @@ function draftInner(){const d=st.draft;d.done=d.done||{};const ti=d.sim?st.teams
 
 function placeHTML(){const ti=curTeam(),tm=st.teams[ti];const mine=placeTurnMine();const un=teamRiders(ti).filter(id=>st.riders[id].sq<0);
  return{act:`<div class="card grid"><h2>Placement au départ</h2>
- ${mine?`<p>${mode==='local'?'<b>'+esc(tm.name)+'</b>, ':''}choisis un coureur, puis clique sur une place libre (cercle jaune) dans la zone de départ.</p><div class="tabs">${un.map(id=>`<button class="btn ${ui.placeRider===id?'red':''}" data-act="prider" data-id="${id}">${rName(id)}</button>`).join('')}</div>
+ ${mine?`${st.place.rej!=null&&seats[tm.uid]&&seats[tm.uid].place&&(seats[tm.uid].place.t||0)===st.place.rej?'<p class="err">Cette place n\'est plus libre : choisis-en une autre.</p>':''}<p>${mode==='local'?'<b>'+esc(tm.name)+'</b>, ':''}choisis un coureur, puis clique sur une place libre (cercle jaune) dans la zone de départ.</p><div class="tabs">${un.map(id=>`<button class="btn ${ui.placeRider===id?'red':''}" data-act="prider" data-id="${id}">${rName(id)}</button>`).join('')}</div>
  ${ui.placeRider?`<div><div class="small mute" style="margin-bottom:6px">Places libres (ligne 1 = tout devant) :</div><div class="tabs">${(()=>{const T=st.track,o=[];for(let q=T.S-1;q>=0;q--)for(const l of LN(q))if(!at(q).some(x=>st.riders[x].lane===l))o.push(`<button class="btn sm" data-act="pspot" data-s="${q}" data-l="${l}">Ligne ${T.S-q} · ${l===0?'droite':'gauche'}</button>`);return o.join('')})()}</div></div>`:''}`
  :`<p class="mute">${esc(tm.name)} place un coureur…</p>`}
  <p class="small mute">${st.teams.some(t=>t.k==='p'||t.k==='m')?'Les équipes automatiques sont déjà placées tout devant. ':''}Chaque équipe place un coureur à son tour. Les équipes de l'ordinateur se placent toutes seules.</p></div>`,rest:`<div class="card"><h3>Équipes</h3><ul class="players" style="margin-top:8px">${st.teams.map((t,i)=>`<li>${av(tCol(i))}${esc(t.name)}${t.k!=='h'?` <span class="small mute">${aiTag(t)}</span>`:''}</li>`).join('')}</ul></div>`}}
@@ -1164,7 +1164,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='svp'||a==='svn'||a==='svg'){ui.svI=a==='svg'?+b.dataset.i:Math.max(0,(ui.svI||0)+(a==='svn'?1:-1));render();updateBoard();return}
  if(a==='dsel'){ui.draftSel[b.dataset.t]=b.dataset.k;render();return}
  if(a==='dok'){writeSeat(actingUid(),{draft:{g:st.gid,k:st.draft.sim?'s':st.draft.i,R:ui.draftSel.R,S:ui.draftSel.S}});ui.draftSel={R:'',S:''};render();return}
- if(a==='pspot'){writeSeat(actingUid(),{place:{g:st.gid,k:st.place.i,st:st.tour?st.tour.i:0,rid:ui.placeRider,sq:+b.dataset.s,lane:+b.dataset.l}});ui.placeRider=null;render();return}
+ if(a==='pspot'){writeSeat(actingUid(),{place:{g:st.gid,k:st.place.i,st:st.tour?st.tour.i:0,t:Date.now(),rid:ui.placeRider,sq:+b.dataset.s,lane:+b.dataset.l}});ui.placeRider=null;render();return}
  if(a==='prider'){ui.placeRider=b.dataset.id;render();return}
  if(a==='reveal'){ui.reveal=b.dataset.uid;render();return}
  if(a==='cur'){ui.pick.cur=b.dataset.id;ui.pick.sel=null;render();return}
