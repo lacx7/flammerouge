@@ -403,7 +403,7 @@ function hostStep(){
  if(st.phase==='draft'&&st.draft.sim){const d=st.draft;let ch=false;for(const ti of d.order){if(st.phase!=='draft')break;if(d.done[ti])continue;const tm=st.teams[ti];if(tm.k==='a'){applyDraft(aiDraft(ti),ti);ch=true;continue}const x=seats[tm.uid]&&seats[tm.uid].draft;if(x&&x.g===st.gid&&x.k==='s'){applyDraft(x,ti);ch=true}}if(ch)return true}
  else if(st.phase==='draft'){const d=st.draft,tm=st.teams[d.order[d.i]];if(tm.k==='a'){applyDraft(aiDraft());return true}const s=seats[tm.uid],x=s&&s.draft;if(x&&x.g===st.gid&&x.k===d.i){applyDraft(x);return true}}
  else if(st.phase==='place'){const ti=st.place.steps[st.place.i];if(st.teams[ti].k==='a'){return applyPlace(ti,aiPlace(ti))}const s=seats[st.teams[ti].uid],x=s&&s.place;if(x&&x.g===st.gid&&x.k===st.place.i&&x.st===(st.tour?st.tour.i:0)&&(x.t||0)!==st.place.rej){if(applyPlace(ti,x))return true;st.place.rej=x.t||0;return true}}
- else if(st.phase==='race'){if(allPicked()){resolve();return true}}
+ else if(st.phase==='race'){if(allPicked()){if(animPending())return false;resolve();return true}}
  else if(st.phase==='bid'){if(st.teams.every((tm,ti)=>tm.k!=='h'||bidOk(ti))){resolveBid();return true}}
  return false}
 
@@ -543,6 +543,8 @@ function handleErr(e){ui.err=e&&e.code==='invalid_argument'?"Écriture refusée.
 function enqueue(fn){wq=wq.then(fn).catch(handleErr);return wq}
 function saveState(){st.seq=(st.seq||0)+1;if(mode==='online'){const snap=clone(st);enqueue(()=>db.doc('games/'+code).set(snap))}onState()}
 function writeSeat(uid,patch){seats[uid]=Object.assign({},seats[uid]||{},patch);if(mode==='online'){const s=clone(seats[uid]);enqueue(()=>db.doc('games/'+code+'/seats/'+uid).set(s))}if(isHost())hostTick();render()}
+// Tant que le tour précédent n'a pas été montré à l'écran, l'hôte attend avant de jouer le suivant (sinon, quand plus aucun joueur ne choisit de carte, les tours s'enchaînent sans animation)
+function animPending(){return typeof A!=='undefined'&&typeof B!=='undefined'&&!!mode&&(A.busy||!!(st.last&&B.anim!==st.gid+':'+(st.last.stage||0)+':'+st.last.round))}
 function hostTick(){if(!st||!isHost()||ticking)return;ticking=true;let ch=false;try{for(let n=0;n<40&&hostStep();n++)ch=true}finally{ticking=false}
  if(ch&&(st.phase==='end'||st.phase==='stage')&&st.teams&&st.teams.some(t=>t.k==='a')){const k=st.gid+':'+(st.tour?st.tour.i:0);if(ui.learned!==k){ui.learned=k;if(!AIBRAIN)AIBRAIN=clone(AIBRAIN_INIT);aiLearn();AIBRAIN.real=(AIBRAIN.real||0)+1;saveBrain()}}
  if(ch)saveState()}
@@ -785,7 +787,7 @@ async function playRound(L){const run=++A.run;A.busy=true;render();const ids=Obj
  if(L.tok&&L.tok.length){tick(L.tok.map(([id,k,v])=>`${tName(rid2team(id))} (${rName(id)}) +${v} pt${v>1?'s':''} ${k==='mt'?'montagne':'sprint'}`).join(' · '));for(const[id]of L.tok){halo(id);}await wait(1700);if(!alive())return;halo(null)}
  if(L.arr&&L.arr.length){tick('Arrivée : '+L.arr.map(([id,m,s])=>`${tName(rid2team(id))} (${rName(id)}) en ${fmtT(m*60+s)}`).join(' · '));await wait(2000);if(!alive())return}
  if(L.ex.length){tick('Fatigue : chaque coureur en tête de son groupe prend une carte 2.');for(const id of L.ex)badge(id,'F',true);await wait(1700);if(!alive())return;for(const id of L.ex)badge(id,'',false)}
- tick(null);A.busy=false;applyFinal();render()}
+ tick(null);A.busy=false;applyFinal();render();if(isHost())setTimeout(onState,0)}
 
 /* ---------- qui joue ---------- */
 function curTeam(){if(st.phase==='draft')return st.draft.sim?-1:st.draft.order[st.draft.i];if(st.phase==='place')return st.place.steps[st.place.i];return -1}
@@ -1171,7 +1173,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='card'){ui.pick.sel=+b.dataset.i;render();return}
  if(a==='play'){const k=ui.pick;k.c[k.cur]=k.sel;k.cur=null;k.sel=null;
   if(Object.keys(k.c).length===teamRiders(rid2team(Object.keys(k.c)[0])).filter(live).length){const uid=k.uid;ui.reveal=null;writeSeat(uid,{picks:{g:st.gid,r:st.round,k:st.tour?st.tour.i:0,c:Object.assign({},k.c)}})}render();return}
- if(a==='skip'){stopAnim();applyFinal();render();return}
+ if(a==='skip'){stopAnim();applyFinal();render();if(isHost())setTimeout(onState,0);return}
  if(a==='replay'){if(st.last&&st.last.frames){$('#boardWrap').scrollIntoView({behavior:RM?'auto':'smooth'});playRound(st.last)}return}
  if(a==='again'){const cfg=st.cfg,h=st.host;stopAnim();st=newLobby(h,cfg);for(const u in seats){const s=seats[u];seats[u]={name:s.name,t:s.t,col:s.col}}B.anim=null;saveState();return}
  if(a==='gen'){st.cfg.track='gen:'+randomSeg();saveState();return}
